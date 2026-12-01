@@ -52,6 +52,8 @@ Beyond the literal StudlyCase name, the dispatcher understands WordPress templat
 
 Parent framework controllers are never matched by convention — the parent theme's own templates already route to them — so dispatch only activates for controllers _you_ define.
 
+WordPress resolves the `front-page` candidate whenever the front page is shown, whether Settings > Reading is set to a static page or to your latest posts, so a `FrontPageController` receives both. Without one, the parent's `front-page.php` renders a static front page with `PageController` and a latest-posts front page with `PostsController`, as `index.php` does.
+
 ## Hyphenated Template Names
 
 WordPress builds hierarchy candidates from your registered keys, so a taxonomy named `event_type` traditionally demands `taxonomy-event_type.php` — an underscore in a world of kebab-case filenames. With routing enabled, every underscored candidate gets a hyphenated twin, so `taxonomy-event-type.php` (and `taxonomy-event-type.twig`) work too. Underscored names keep working.
