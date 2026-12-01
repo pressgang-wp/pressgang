@@ -199,7 +199,8 @@ Plan:
 | --- | --- |
 | `Muster` | The orchestration entry point. A subclass implements `run()` and describes one provisioning flow. |
 | Builders | Collect intent for one WordPress resource and write it through the relevant WordPress API on `save()`. |
-| Logical keys | Stable identity within one concrete Muster class, independent of mutable locators such as slugs. |
+| Logical keys | Stable identity within one scenario — the seed run — independent of mutable locators such as slugs. |
+| Scenario | The owner of everything a run declares: the root Muster's `scenario()`, shared by every Muster it calls. |
 | `Victuals` | A curated Faker wrapper for seeded headlines, content, names, addresses, and dates. |
 | Fixture clock | One immutable epoch for relative dates, independent of Faker's random seed. |
 | Groups | Named callback boundaries selected by `--only`; skipped callbacks are not evaluated. |
@@ -396,13 +397,40 @@ $this->call(AuthorMuster::class, ArticleMuster::class);
 ```
 
 Called Musters share the clock, seeded Victuals stream, ownership registry, group
-selection, and report. Calls run in declared order; recursion and duplicate
-execution fail with a dependency-path diagnostic. This makes a `SiteMuster` that
-only calls focused children — like Laravel's `DatabaseSeeder` — the idiomatic way
-to organise a larger seed: `wp capstan seed` runs the root, and each child is
-reached exactly once. Because the ownership registry is shared, `acfFor()` support
-resources are deduped across the whole graph, so children targeting the same field
-group never collide over the same placeholder.
+selection, report, and **ownership scenario**. Calls run in declared order;
+recursion and duplicate execution fail with a dependency-path diagnostic. This
+makes a `SiteMuster` that only calls focused children — like Laravel's
+`DatabaseSeeder` — the idiomatic way to organise a larger seed: `wp capstan seed`
+runs the root, and each child is reached exactly once.
+
+Everything a called Muster declares is owned by the root's **scenario**, not by
+the class that declared it. A seed can therefore be split into one Muster per
+area, reorganised, or renamed without orphaning what it owns; `resetOwned()` and
+`--fresh` cover the whole seed; and `acfFor()` support resources are shared across
+the graph, so children targeting the same field group never collide over the same
+placeholder.
+
+`scenario()` defaults to the root's class name. Override it with a stable name to
+decouple ownership from class names:
+
+```php
+final class SiteMuster extends Muster
+{
+    public static function scenario(): string
+    {
+        return 'site';
+    }
+
+    public function run(): void
+    {
+        $this->call(PagesMuster::class, MenusMuster::class);   // both own into 'site'
+    }
+}
+```
+
+A Muster run on its own — a test scenario, or `wp capstan muster PagesMuster` —
+uses its own `scenario()`, so it stays isolated unless it returns the same name
+(a shared base class is the easy way).
 
 `ref()` addresses the same stable logical key used for ownership. It can be
 captured **before** the target exists, because the consuming builder resolves it
@@ -416,9 +444,10 @@ $this->page()->key('page:about')->title('About')->slug('about')->save();
 $menu->save();
 ```
 
-On a clean first run, save the target before its consumer. To reference a key
-owned by a called Muster, pass that class explicitly:
-`$this->ref('user:editor', AuthorMuster::class)`.
+On a clean first run, save the target before its consumer. Keys resolve within
+the scenario, so a menu in `MenusMuster` can reference a page `PagesMuster`
+declared by key alone. To reference another scenario, pass its name or its root
+Muster class: `$this->ref('user:editor', 'site')`.
 
 </details>
 
@@ -445,8 +474,8 @@ never reach the shorthand.
 
 ## 🔁 Persistence semantics
 
-Every builder created through a Muster requires an explicit `key()`. The concrete
-Muster class plus that key form stable identity; the native WordPress locator is
+Every builder created through a Muster requires an explicit `key()`. The run's
+scenario plus that key form stable identity; the native WordPress locator is
 how Muster **discovers** the current object.
 
 Posts, terms, users, and comments use **merge-upsert** semantics:
@@ -454,7 +483,7 @@ Posts, terms, users, and comments use **merge-upsert** semantics:
 {% stepper %}
 {% step %}
 #### Resolve
-Find an owned resource by Muster class and logical key.
+Find an owned resource by scenario and logical key.
 {% endstep %}
 
 {% step %}
@@ -565,8 +594,7 @@ ungrouped run.
 ## 🔐 Ownership, adoption, and cleanup
 
 Muster stores ownership records in the non-autoloaded
-`pressgang_muster_registry` option. Records hold the concrete Muster class,
-logical key, resource kind, WordPress ID, subtype, and current locator.
+`pressgang_muster_registry` option. Records hold the scenario, logical key, resource kind, WordPress ID, subtype, and current locator.
 WordPress remains the source of truth for the resource itself.
 
 ```php
@@ -577,7 +605,7 @@ $this->page()
     ->slug('about-us')
     ->save();
 
-$this->resetOwned();                  // delete everything this Muster owns
+$this->resetOwned();                  // delete everything this scenario owns
 $this->pruneOwned();                  // delete owned keys not touched this run
 $this->pruneOwned(['page:seasonal']); // ...but also keep this one
 ```
@@ -586,6 +614,15 @@ $this->pruneOwned(['page:seasonal']); // ...but also keep this one
 reserved `acf:*` support keys. Its optional array means **"also keep"**, not
 "complete manifest". Both operations leave editor-created and other unowned
 content alone.
+
+{% hint style="info" %}
+**Rolling back a seed.** `wp capstan seed --fresh` is Muster's equivalent of
+Laravel's `migrate:fresh --seed`: it deletes everything the scenario owns, across
+every called Muster, then seeds again. Adopted resources are owned too, so they
+are deleted and recreated. If a seed adopts the page WordPress uses as its front
+page, also declare `show_on_front` and `page_on_front` with `option()` so the
+rebuilt page becomes the front page again.
+{% endhint %}
 
 {% hint style="danger" %}
 **Never prune after a partial `--only` run.** Declarations in skipped groups
@@ -677,7 +714,7 @@ fit the project.
 ```bash
 wp capstan seed --seed=1234     # run the conventional SiteMuster
 wp capstan seed --dry-run       # plan without writes
-wp capstan seed --fresh         # reset this Muster's owned resources, then run
+wp capstan seed --fresh         # roll back everything the seed owns, then run
 wp capstan seed --only=content:event
 wp capstan seed --format=json   # machine-readable plan and apply reports
 wp capstan seed --verbose       # builder and operation identity details
@@ -713,7 +750,7 @@ and no `--fresh`.
 | `--epoch=<datetime>` | Pins the fixture clock; overrides `defaultEpoch()`. |
 | `--dry-run` | Full read-only plan, stops before application. |
 | `--only=<csv>` | Runs only the named declaration groups. |
-| `--fresh` | (`seed` only) Deletes resources owned by that Muster, then runs. |
+| `--fresh` | (`seed` only) Deletes every resource the run's scenario owns, then runs. |
 | `--format=json` | One object with `status`, ordered `operations`, and `summary`. No human log lines. |
 | `--verbose` | Declared field **names** and full operation identity — never values. |
 | `--quiet` | Suppresses progress and reports on success; errors remain visible. |
@@ -863,7 +900,7 @@ types and page templates.
 **`acfFor()` is provisioning, not a side-effect-free lookup.** Relational and
 media fields need real WordPress IDs, so it may create supporting attachments,
 posts, or terms. Those receive reserved `acf:*` logical keys and are owned by the
-**run's root Muster** — so several chained seeders that target the same field
+**run's scenario** — so several chained seeders that target the same field
 group share one placeholder rather than contending to own it. Relationship stub
 posts are dated a year before the fixture epoch and carry a placeholder featured
 image, so they never head date-ordered feeds or render thumbnail-less — and,
@@ -872,6 +909,51 @@ because the date derives from the shared clock, output stays deterministic.
 
 When ACF is active, the CLI wires `LiveAcfAdapter` and writes through
 `update_field()`. When ACF is unavailable, ACF payloads are not persisted.
+
+Hand-written values work the same way. Select top-level fields by key or by name:
+a name resolves to the key of the field group ACF locates on the object, so a
+common name such as `content` can't land on a same-named sub-field of another
+group, and a name two located groups both declare fails loudly. Relational values
+can be refs — from `save()` or `ref()`, at any depth, including repeater rows —
+and are written as IDs:
+
+```php
+$hero = $this->attachment('home-hero')
+    ->key('attachment:home-hero')
+    ->fromFile(get_stylesheet_directory() . '/assets/hero.png')
+    ->save();
+
+$this->page()
+    ->key('page:home')
+    ->title('Home')
+    ->slug('home')
+    ->acf([
+        'hero_image' => $hero,
+        'related'    => $this->ref('page:about'),
+        'panels'     => [['heading' => 'Our work', 'image' => $hero]],
+    ])
+    ->save();
+```
+
+Site-wide values an ACF options page edits take the same `acf()` shape through
+`acfOptions()`. `option()` can't seed them, because ACF stores each field as
+several options plus field-key references:
+
+```php
+$this->acfOptions('site-options')        // the options page slug
+    ->key('options:site')
+    ->adopt()                            // only if editors already set values
+    ->acf([
+        'footer_text' => 'Funded by …',
+        'partners'    => [['name' => 'Partner', 'logo' => $logo]],
+    ])
+    ->save();
+```
+
+A scenario owns a page's values as one resource: values already on the page need
+`adopt()`, and reset or prune clears every field ACF locates on the page. The
+theme still registers the options page and its field groups; pages registered
+with a custom `post_id` are rejected.
 
 {% hint style="warning" %}
 **Meta and ACF are separate channels — don't cross them.** `->acf([...])` writes
@@ -904,10 +986,11 @@ missing-image bugs hide.
 | `$this->term('category')->key('category:news')` | Taxonomy terms |
 | `$this->user('editor')->key('user:editor')->password('initial-password')` | Users; passwords are create-only |
 | `$this->option('name')->key('option:name')` | Options |
+| `$this->acfOptions('site-options')->key('options:site')` | ACF options page field values |
 | `$this->comment($post)->key('comment:welcome')` | Comments and threaded replies |
 | `$this->attachment('hero')->key('attachment:hero')` | Media attachments and deterministic placeholders |
 | `$this->menu('Main Menu')->key('menu:main')` | Navigation menus, items, nesting, and locations |
-| `$this->resetOwned()` | Every resource owned by this concrete Muster |
+| `$this->resetOwned()` | Every resource owned by the run's scenario |
 | `$this->pruneOwned([...])` | Stale owned resources not touched or additionally retained |
 | `$this->truncate()` | Immediate destructive post-type or taxonomy reset |
 
@@ -915,7 +998,7 @@ missing-image bugs hide.
 
 Refs returned by `save()` carry real WordPress IDs without exposing
 database-table details. Pass them to post and comment parents, menu items,
-attachment relationships, and featured-image assignments. `ref('logical:key')`
+attachment relationships, featured-image assignments, and ACF values. `ref('logical:key')`
 gives a save-time handle backed by the same ownership registry.
 
 ---
