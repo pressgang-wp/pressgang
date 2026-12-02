@@ -239,6 +239,7 @@ final class SiteMuster extends Muster
                 ->key('page:about')
                 ->title('About us')
                 ->slug('about-us')
+                ->menuOrder(1)
                 ->status('publish')
                 ->content($this->victuals()->paragraphs(3))
                 ->save();
@@ -247,6 +248,7 @@ final class SiteMuster extends Muster
                 ->key('attachment:about-hero')
                 ->placeholder(1200, 800, 'About us')
                 ->alt('Our team at work')
+                ->caption('The team at the 2026 away day')
                 ->featuredOn($about)
                 ->save();
 
@@ -615,6 +617,12 @@ reserved `acf:*` support keys. Its optional array means **"also keep"**, not
 "complete manifest". Both operations leave editor-created and other unowned
 content alone.
 
+To prune without changing the seed, run `wp capstan seed --prune`: it seeds, then
+deletes what the scenario owns but no longer declares, as if `run()` ended with
+`pruneOwned()`. Use it after renaming or removing a key; a plain seed keeps the
+old resource. Stale resources show as `prune` in the plan before anything is
+deleted.
+
 {% hint style="info" %}
 **Rolling back a seed.** `wp capstan seed --fresh` is Muster's equivalent of
 Laravel's `migrate:fresh --seed`: it deletes everything the scenario owns, across
@@ -626,8 +634,9 @@ rebuilt page becomes the front page again.
 
 {% hint style="danger" %}
 **Never prune after a partial `--only` run.** Declarations in skipped groups
-cannot be judged stale. Muster enforces this: `resetOwned()` and `pruneOwned()`
-fail when `--only` is active, because they reconcile the complete ownership scope.
+cannot be judged stale. Muster enforces this: `resetOwned()`, `pruneOwned()` and
+`--prune` fail when `--only` is active, because they reconcile the complete
+ownership scope.
 {% endhint %}
 
 ---
@@ -715,6 +724,7 @@ fit the project.
 wp capstan seed --seed=1234     # run the conventional SiteMuster
 wp capstan seed --dry-run       # plan without writes
 wp capstan seed --fresh         # roll back everything the seed owns, then run
+wp capstan seed --prune         # run, then delete owned resources no longer declared
 wp capstan seed --only=content:event
 wp capstan seed --format=json   # machine-readable plan and apply reports
 wp capstan seed --verbose       # builder and operation identity details
@@ -740,7 +750,7 @@ wp capstan muster App\\Muster\\DemoMuster --verbose
 {% endcode %}
 
 The lower-level runner: you name the class, it runs. It has no production guard
-and no `--fresh`.
+and no `--fresh` or `--prune`.
 {% endtab %}
 
 {% tab title="Flags" %}
@@ -751,6 +761,7 @@ and no `--fresh`.
 | `--dry-run` | Full read-only plan, stops before application. |
 | `--only=<csv>` | Runs only the named declaration groups. |
 | `--fresh` | (`seed` only) Deletes every resource the run's scenario owns, then runs. |
+| `--prune` | (`seed` only) Runs, then deletes owned resources the run no longer declares. Refused with `--only`. |
 | `--format=json` | One object with `status`, ordered `operations`, and `summary`. No human log lines. |
 | `--verbose` | Declared field **names** and full operation identity — never values. |
 | `--quiet` | Suppresses progress and reports on success; errors remain visible. |
