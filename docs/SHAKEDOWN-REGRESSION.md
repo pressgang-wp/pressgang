@@ -318,10 +318,17 @@ accepting a status difference alone will not clear its candidate health failure.
 | `timeout` | 20,000 ms per operation, configurable from 1,000–120,000 ms. |
 | `criticalRoutes` | Extra paths to supplement the derived matrix, never replace it. |
 | `defaultReference` / `defaultCandidate` | `production` / `local`. |
+| `references.<name>` as an object | `origin` or `directory`, plus optional `routes` (candidate → reference path map), `maxDiffPixelRatio`, `ignoreSelectors` and `accept`. See [Comparing with a pattern library or design](SHAKEDOWN.md#comparing-with-a-pattern-library-or-design). |
+
+Outside `regression`, the top-level `injections` policy applies to both sides of a
+comparison: blocked development tooling and vendor presets, and hidden selectors
+left out of comparison. `extensions` can contribute references and injection
+defaults. See [Injections](SHAKEDOWN.md#injections-dev-tooling-and-the-sites-third-parties).
 
 Forms are inspected but not submitted. Generic JavaScript interaction testing
 (including carousel controls, menus and filter operation) remains deferred.
-Screenshot diffs are advisory rather than pixel-equality gates. ACF schema helps identify
+Screenshot diffs are advisory rather than pixel-equality gates; each records the
+measured share of differing pixels, and a mapped reference can set a tolerance. ACF schema helps identify
 representative surfaces but does not establish that every relationship or rendered
 component should be populated; complete ACF coverage is not claimed. The runner
 does not control WordPress/plugin side effects of serving GET requests or booting

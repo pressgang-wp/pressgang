@@ -191,6 +191,71 @@ limitations and unavailable screenshot diffs remain visible for review.
 See [Regression testing](SHAKEDOWN-REGRESSION.md) for the complete walkthrough,
 result categories, exit codes and accepting intentional differences.
 
+### 🗺️ Comparing with a pattern library or design
+
+A reference doesn't have to be another copy of the site. It can be a folder (a
+static pattern library, a design prototype) whose URLs differ from the theme's,
+paired page by page with a route map:
+
+{% code title="shakedown.config.json" %}
+```json
+{
+  "regression": {
+    "references": {
+      "design": {
+        "directory": "../patterns/public",
+        "routes": {
+          "/": "/T01.0-home/",
+          "/about/standard-page/": "/T02.0-standard-page/"
+        },
+        "maxDiffPixelRatio": 0.02
+      }
+    },
+    "candidates": { "local": "https://mysite.test" }
+  }
+}
+```
+{% endcode %}
+
+```sh
+npx shakedown regression --against=design
+```
+
+* `directory` (or `origin`) — Shakedown serves a folder itself, read-only on
+  `127.0.0.1`, for the run only. The reference is then the same commit as the
+  theme, with no hosting and nothing injected by a host.
+* `routes` — candidate path → reference path. The map is the whole plan: discovered
+  pages that aren't mapped are listed as excluded, and `--routes` can narrow the map
+  but not extend it.
+* `maxDiffPixelRatio` — share of differing pixels tolerated per same-sized
+  screenshot pair (default 0). The measured share is reported either way.
+* `ignoreSelectors` and `accept` can be set per reference, so differences expected
+  against a design aren't accepted against production.
+
+Against a design, expect copy, titles and page heights to differ wherever seeded
+content isn't the design's; the side-by-side and slider views are the useful
+evidence. Reports show both paths (`/about/ ↔ /T03.0-about-page/`).
+
+#### Extensions
+
+Team conventions live in extensions rather than in Shakedown: ES modules listed
+in `extensions`, by path or package name. API version 1 has two optional hooks.
+`references` contributes regression references, such as a pattern library map
+derived from naming conventions. `injections` contributes team defaults for the
+[injection policy](#injections-dev-tooling-and-the-sites-third-parties).
+
+{% code title="shakedown.config.json" %}
+```json
+{ "extensions": ["bteam-shakedown"] }
+```
+{% endcode %}
+
+Unknown API versions, keys or malformed results fail the run, a contributed
+reference can't replace a configured one, and the CLI prints what each extension
+contributed. The B-Team extension, for example, finds `patterns/public` and pairs the
+front page with `-home`, and each page with the template named after its page
+template or slug. See the Shakedown repository's `docs/REGRESSION.md` for the API.
+
 ## ⚡ Attached tests
 
 {% code title="Terminal" %}
@@ -381,6 +446,49 @@ regression settings. For example, these settings control search and sandbox fixt
   epoch to match your `SiteMuster::defaultEpoch()`.
 
 Your own journey tests (form submissions, checkout flows) live in the workspace's `tests/e2e/` — when present, they run alongside the ordinary attached/sandbox passes. Regression mode does not run those journeys.
+
+### 🙈 Injections: dev tooling and the site's third parties
+
+Development tools and preview hosts inject scripts into the pages they serve:
+Herd Studio, Browsersync, Vite, LiveReload, webpack hot reload, the Netlify preview
+HUD, the Vercel toolbar. They're never your site's, so Shakedown always blocks them,
+in every mode. Their badges stay out of screenshots and their markup out of
+accessibility findings, and blocked loads don't count as broken requests.
+
+The site's own third parties are a different matter: you chose them, and in
+production their accessibility is yours. They're tested unless you say otherwise:
+
+{% code title="shakedown.config.json" %}
+```json
+{
+  "injections": {
+    "presets": ["consent", "analytics", "chat"],
+    "blockRequests": ["/wp-content/plugins/some-widget/"],
+    "hideSelectors": ["#site-own-banner"]
+  }
+}
+```
+{% endcode %}
+
+* `presets` — `consent` (OneTrust, Cookiebot, CookieYes, Civic, Usercentrics, the
+  Complianz and Cookie Notice plugins, …), `analytics` (GTM, GA, Hotjar, Clarity,
+  Meta, LinkedIn, Matomo, …), `chat` (Intercom, HubSpot, Tawk, Zendesk, …, and the
+  reCAPTCHA badge) and `overlays` (UserWay, accessiBe, …). Each blocks its vendors'
+  scripts and hides their known markup.
+* `blockRequests` — URL substrings to block.
+* `hideSelectors` — markup to hide: `display: none` from before page scripts run,
+  excluded from axe, and left out of regression comparison on both sides.
+
+Nothing is clicked or accepted: dismissing a banner sets cookies, and runs are
+read-only. An extension's `injections` hook can add team defaults, which add to a
+project's policy but can't narrow it.
+
+{% hint style="warning" %}
+**Hidden is disclosed.** The CLI prints the policy, and both reports list what was
+blocked (per vendor) and what was hidden and not tested. Choosing `overlays` adds a
+warning: overlays rewrite the page, so results without them describe the site as
+built.
+{% endhint %}
 
 ### 🔇 Suppressing what isn't yours
 
