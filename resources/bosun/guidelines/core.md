@@ -38,6 +38,24 @@ Timber 2 + Twig rendering, and config-driven bootstrapping.
   that resolves to nothing is skipped **silently** — check `wp capstan
   snippets` / `wp capstan doctor` after editing the config.
 
+### Models: derived values belong on the post class
+
+A value built from a post's own data (a person's full name, a formatted date
+range, a computed status) belongs on a Timber model in `src/Models/`, not in a
+snippet, a Twig filter or a controller getter repeated per template.
+
+- Extend `Timber\Post` (or `Timber\Term`), `use PressGang\Traits\HandlesDynamicGetters`,
+  and define `protected function get_full_name(): string`. Twig then reads it as
+  a property, `{{ person.full_name|e }}`, and `person.meta('full_name')` returns
+  it too. A getter shadows a meta key of the same name, so do not reuse a field
+  name whose raw value is still needed.
+- Map the class in `config/timber-class-map.php`
+  (`'post' => [ 'person' => Person::class ]`). This file replaces the parent's
+  map rather than merging with it, so re-declare
+  `'post' => \PressGang\Post::class` alongside your own entries.
+- Controllers then return these models unchanged: Timber builds the mapped
+  class for queries, `Timber::get_post()` and relationship values.
+
 ### Verify static PHP changes with Composer
 
 When the theme provides `composer check`, run it before handoff. It is a
