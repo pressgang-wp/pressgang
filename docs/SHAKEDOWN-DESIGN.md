@@ -103,6 +103,10 @@ Pass 02 uses Deque's official [`@axe-core/playwright`](https://playwright.dev/do
 new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('iframe').analyze()
 ```
 
+`@axe-core/playwright` is pinned to an exact version, which in turn pins `axe-core`
+to patch releases of one minor. A caret range let a fresh install pull a newer axe
+with new rules, so the same site could start failing with no change.
+
 Output is a violations array — rule id, impact, offending nodes, and a `helpUrl` into [Deque University's rule reference](https://dequeuniversity.com/rules/axe/) explaining each fix. Shakedown's gate: `serious`/`critical` fail the route; `moderate`/`minor` print as advisories (promote them once the serious set is clean). Iframe *contents* are excluded — YouTube's player chrome is not your remediation surface.
 
 ### Visual regression — Playwright snapshots
@@ -240,6 +244,44 @@ message, target, dimensions and suppression state. Route counts remain visible;
 raw findings, verdicts and exit status stay unchanged. The complete omitted-route
 inventory stays in JSON. Element evidence uses one close-up plus an original-image
 link, acceptance guidance is global, and empty transport panels are omitted.
+
+### Mapped and directory references
+
+A reference is an origin string or an object (`referenceDefinition` in
+`lib/regression-plan.mjs`). A route map replaces the derived pairing: `mappedPlan`
+keeps discovered routes' oracle metadata where a candidate path is mapped, discloses
+unmapped discovered routes as excluded, and the reference-navigation supplement is
+off, since reference navigation names reference paths. A mapped pair is matched when
+each side ends at its own expected path. Directory references are served by
+`lib/static-reference.mjs`: loopback, an ephemeral port, GET/HEAD only, paths
+contained in the folder's real path, `index.html` with a slash redirect. Screenshot
+comparison stays strict, so the differing-pixel share is always measured. It's
+recomputed from Playwright's pixel count, because the printed ratio is rounded, and
+compared with the reference's tolerance. A size mismatch is always a change.
+
+### Extensions
+
+`lib/extensions.mjs` loads `extensions` (relative to the config, or packages
+resolved from the project) for every command. API version 1 accepts `name`,
+`apiVersion`, and the optional hooks `references` and `injections`. Anything else
+fails closed, including a newer hook on an older Shakedown. Contributions are
+validated with the same code as config, and are additive: a reference name clash is
+an error, and injection defaults union with the project's policy. They're named
+"extensions" because `sandbox.plugins` already means WordPress plugins. Room is left
+for `discover` (non-WordPress discovery, which would let project adapters stop
+importing internals) and `transport` (credentials for protected staging).
+
+### Injections
+
+`lib/injections.mjs` holds the always-on tooling list and the policy;
+`lib/injection-presets.mjs` holds vendor presets as data (hosts or any subdomain,
+path suffixes, selectors). Blocking is a context route registered after the
+regression transport guard, so it runs first and blocked URLs are never fetched. In
+the passes it's applied through a shared fixture (`passes/fixtures.mjs`), which
+records blocks as test annotations for the Trial Report. Hidden selectors are a
+context init script (one `display: none !important` rule per selector, so an
+invalid selector disables only itself), plus `AxeBuilder.exclude`, plus regression
+`ignoreSelectors`. Banners are hidden, never dismissed: dismissal writes cookies.
 
 ### Planned work versus current features
 
