@@ -237,7 +237,7 @@ Feeds are checked by pass 00 only: a full-page screenshot or an axe audit of XML
 | **00 · Availability** | Right HTTP status · no PHP/Twig error output · a `<title>` present. HTTP-only, so it sweeps the whole site in seconds. |
 | **01 · Integrity** | Real Chromium render: no JS exceptions, console errors, failed requests, or broken images. |
 | **02 · Accessibility** | axe-core against WCAG 2.1 A/AA. Serious/critical violations fail; minor ones report as advisory. |
-| **03 · Visual** | Full-page screenshots against baselines committed in your theme. Missing baselines fail; only an explicit sandbox update writes them. |
+| **03 · Visual** | Full-page screenshots per configured viewport against baselines committed in your theme. Missing baselines fail; only an explicit sandbox update writes them. |
 
 When something fails you get the exact URL, what was expected, and a Playwright trace to replay step-by-step. `npx shakedown ui` gives you watch mode while you fix it; `npx playwright show-report` browses the last run.
 
@@ -288,13 +288,40 @@ npx shakedown sandbox --update-snapshots
 ```
 {% endcode %}
 
-Baselines land in your theme at `tests/__screenshots__/` (per-platform) — **commit them**. Because fixtures are seeded deterministically and dates are pinned, snapshots are byte-stable across runs: a future diff means the *theme* changed, not the content.
+Baselines land in your theme at `tests/__screenshots__/` (per-platform), one per route and viewport — **commit them**. Because fixtures are seeded deterministically and dates are pinned, snapshots are byte-stable across runs: a future diff means the *theme* changed, not the content.
 
 {% hint style="info" %}
 **Baselines are only ever written on purpose.** A route with no baseline *fails* rather than quietly acquiring one, and `--update-snapshots` is refused outside sandbox mode. A baseline captured from your live site records whatever was published that day — and because singles are sampled newest-first, the very pages it captured drift as you edit. Deterministic fixtures are what make a snapshot mean something, so baselines come from the sandbox or not at all.
 {% endhint %}
 
 Everything a baseline rests on is pinned to an exact version: the WordPress core it was rendered against, the Muster revision that generated the fixtures, and the SQLite drop-in underneath (verified by checksum on download). Otherwise an upstream release could rebreak every baseline you own on its release day, with no change on your side.
+
+### Viewports, masks and thresholds
+
+The `visual` block controls how pass 03 compares. The default is one desktop
+viewport (1280×900), `<time>` masked and `maxDiffPixelRatio: 0.001`:
+
+{% code title="shakedown.config.json" %}
+```json
+{
+  "visual": {
+    "viewports": ["mobile", "tablet", "desktop", { "name": "wide", "width": 1536, "height": 960 }],
+    "mask": [".carousel"],
+    "maxDiffPixelRatio": 0.001,
+    "routes": {
+      "/contact/": { "mask": [".map"], "maxDiffPixelRatio": 0.01 }
+    }
+  }
+}
+```
+{% endcode %}
+
+* `viewports` — preset names (`desktop`, `tablet`, `mobile`, as in regression) or `{name, width, height}` objects. Pick sizes either side of your CSS breakpoints.
+* `mask` — selectors painted over on every route. Use it for genuinely dynamic regions, not to hide a diff.
+* `maxDiffPixelRatio` — the share of pixels allowed to differ. Prefer a per-route override to loosening it globally.
+* `routes` — per-route `mask` (added) and `maxDiffPixelRatio` (replaces), keyed by exact path and query.
+
+Pages are scrolled once before capture so lazy images load. The policy is printed when the matrix is derived and listed in the Trial Report; a mistyped key is an error. Changing viewports changes baseline names, so re-mint after editing them.
 
 ## 📋 The Trial Report
 
@@ -345,11 +372,13 @@ regression settings. For example, these settings control search and sandbox fixt
 
 * `searchTerm` — a word that actually appears in your content, for the search probe.
 * `sandbox.plugins` — plugins the sandbox should activate (forms plugins, mostly).
-* `sandbox.map` — URL paths your web server serves via rewrites (e.g. a pattern library's assets), so the sandbox can mirror them.
+* `sandbox.map` — URL paths your web server serves via rewrites (e.g. a pattern library's assets), so the sandbox can mirror them. Keys are sandbox URL paths, values are paths relative to the real docroot (the directory above `wp/` for a site-shaped project). Without it, a B-Team site's `/assets/` 404s and every page renders unstyled.
 * `sandbox.seed` — integer controlling Muster's deterministic generated-value sequence.
 * `sandbox.epoch` — timezone-qualified ISO 8601 fixture datetime used by post
   dates and every relative Victuals/ACF date helper. Randomness and time are
-  separate inputs.
+  separate inputs. Both are passed to your theme's own seeders
+  (`wp capstan seed --seed --epoch`) as well as the derived fixtures, so set the
+  epoch to match your `SiteMuster::defaultEpoch()`.
 
 Your own journey tests (form submissions, checkout flows) live in the workspace's `tests/e2e/` — when present, they run alongside the ordinary attached/sandbox passes. Regression mode does not run those journeys.
 

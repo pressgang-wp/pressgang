@@ -107,7 +107,7 @@ Output is a violations array — rule id, impact, offending nodes, and a `helpUr
 
 ### Visual regression — Playwright snapshots
 
-Pass 03 is Playwright's built-in [`toHaveScreenshot`](https://playwright.dev/docs/test-snapshots): full-page, animations disabled, `<time>` elements masked, `maxDiffPixelRatio: 0.001`. Baselines are written to the theme's `tests/__screenshots__/{platform}/` — per-platform because font rendering differs between macOS and Linux, so local and CI baselines coexist. On a diff, `test-results/` contains expected/actual/diff images. Refresh intentionally with `npx shakedown sandbox --update-snapshots`; review the image changes in the PR like any other diff.
+Pass 03 is Playwright's built-in [`toHaveScreenshot`](https://playwright.dev/docs/test-snapshots): full-page, animations disabled, once per configured viewport, after the same bounded lazy-load scroll regression uses. The `visual` policy (`lib/visual.mjs`) supplies viewports, masks (always including `<time>`) and `maxDiffPixelRatio` (default `0.001`), globally or per route; it travels in the matrix so the Trial Report can disclose it, as it does suppressions. Baselines are written to the theme's `tests/__screenshots__/{platform}/` — per-platform because font rendering differs between macOS and Linux, so local and CI baselines coexist. On a diff, `test-results/` contains expected/actual/diff images. Refresh intentionally with `npx shakedown sandbox --update-snapshots`; review the image changes in the PR like any other diff.
 
 ### The Trial Report — custom reporter
 
