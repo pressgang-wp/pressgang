@@ -33,6 +33,7 @@ Shakedown runs in one of three **modes** — keep the distinction in mind, every
 | `npx shakedown sandbox` | Sandbox | Spins up the throwaway WordPress, seeds fixtures, runs every pass |
 | `npx shakedown sandbox --update-snapshots` | Sandbox | Re-mints visual regression baselines |
 | `npx shakedown ui` | Attached | Playwright's UI / watch mode for the ordinary passes |
+| `npx shakedown clean` | None | Removes old Regression Report runs, keeping the newest (`--keep=N`, `--dry-run`) |
 | `npx playwright show-report` | Attached / sandbox reports | Opens a Playwright HTML report, not a Regression Report |
 
 ## 📦 Installation and project setup

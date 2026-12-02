@@ -192,7 +192,23 @@ open .shakedown/regression/run-AbCd12/index.html
 ```
 
 You can also open the file through Finder or your editor. `.shakedown` is a hidden
-directory; on macOS, Command–Shift–Period toggles hidden files in Finder.
+directory; on macOS, Command–Shift–Period toggles hidden files in Finder. An
+editor's built-in preview server (PhpStorm's `localhost:63342`, for example)
+won't serve files from a hidden directory and shows 404: open the file itself
+instead.
+
+Each run keeps its own folder, screenshots included, so they add up. Remove all
+but the newest with:
+
+```sh
+npx shakedown clean             # keep the newest run
+npx shakedown clean --keep=3    # keep the newest three
+npx shakedown clean --dry-run   # list what would go, remove nothing
+```
+
+`clean` only removes `run-*` folders under `.shakedown/regression`, and leaves a run
+that is still writing its report. The Trial Report, matrix, Playwright reports and
+visual baselines are untouched: those are replaced on each run or are the project's own.
 
 {% hint style="info" %}
 The Regression Report is separate from the ordinary Trial Report and Playwright
