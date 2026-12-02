@@ -370,7 +370,8 @@ Save `"accessibility": "off"` inside `regression` for a project preference, or u
 `--accessibility=on` to override it for one run. The default is on for core/full;
 errors always omits the audit. The report explicitly lists accessibility as not
 checked when disabled. This switch affects regression mode only, not attached
-or sandbox passes. Alternatively, `ignore.a11yRules` narrows individual rules.
+or sandbox passes. Alternatively, `ignore.a11yRules` narrows individual rules, and
+`ignore.a11yElements` sets aside one rule on matching elements only.
 
 For deployment review, distinguish candidate application failures, unexpected
 reference differences, intentional changes and existing accessibility debt.
