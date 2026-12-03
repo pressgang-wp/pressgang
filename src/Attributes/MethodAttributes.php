@@ -23,18 +23,34 @@ final class MethodAttributes {
 	 * @return T|null
 	 */
 	public static function find( \ReflectionMethod $method, string $attribute ): ?object {
+		return self::all( $method, $attribute )[0] ?? null;
+	}
+
+	/**
+	 * Returns every instance of a repeatable attribute from the nearest
+	 * declaration that carries it: the method itself, else the parent method
+	 * it overrides. Subclasses of the attribute match too.
+	 *
+	 * @template T of object
+	 *
+	 * @param \ReflectionMethod $method
+	 * @param class-string<T>   $attribute
+	 *
+	 * @return list<T>
+	 */
+	public static function all( \ReflectionMethod $method, string $attribute ): array {
 
 		while ( true ) {
-			$attributes = $method->getAttributes( $attribute );
+			$attributes = $method->getAttributes( $attribute, \ReflectionAttribute::IS_INSTANCEOF );
 
 			if ( [] !== $attributes ) {
-				return $attributes[0]->newInstance();
+				return array_map( static fn( \ReflectionAttribute $found ): object => $found->newInstance(), $attributes );
 			}
 
 			$parent = $method->getDeclaringClass()->getParentClass();
 
 			if ( false === $parent || ! $parent->hasMethod( $method->getName() ) ) {
-				return null;
+				return [];
 			}
 
 			$method = $parent->getMethod( $method->getName() );
