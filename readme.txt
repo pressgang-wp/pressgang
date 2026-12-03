@@ -3,7 +3,7 @@ Contributors: benedict-w
 Requires at least: WordPress 6.4
 Tested up to: WordPress 6.4.3
 Requires PHP: 8.3
-Version: 2.1.0
+Version: 2.1.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 Tags: responsive-layout, accessibility-ready, custom-background, custom-logo, custom-menu, featured-images, theme-options, threaded-comments, translation-ready
@@ -41,8 +41,14 @@ Explore more at https://github.com/pressgang-wp/pressgang.
 * Twig: 3.21+
 
 == Changelog ==
+= 2.1.1 =
+* `#[Property]` on Timber model methods: exposes a method as a readable property (`{{ post.full_name }}`) with no trait or base class, and works with `#[Memoize]`
+* New Models documentation page covering `#[Property]`, `#[Memoize]` and the `HandlesDynamicGetters` trait
+* Documentation published with GitHub Pages, with guides readable on GitHub
+* Clarified Bosun guidance for block editor assets
+
 = 2.1.0 =
-* PHP attributes: `#[Context]` and `#[ContextHelper]` on controller getters, `#[Property]` and `#[Memoize]` on model methods, `#[Action]` / `#[Filter]` hooks for snippets, and `#[VerifyNonce]` / `#[RequiresCapability]` guards on hooked actions
+* PHP attributes: `#[Context]` and `#[ContextHelper]` on controller getters, `#[Memoize]` on model getters, `#[Action]` / `#[Filter]` hooks for snippets, and `#[VerifyNonce]` / `#[RequiresCapability]` guards on hooked actions
 * Twig extension classes can use Twig's own `#[AsTwigFunction]`, `#[AsTwigFilter]` and `#[AsTwigTest]`
 * `HandlesDynamicGetters`: a getter can read the field it is named after without recursing
 * Opt-in template routing: controllers resolved from the template hierarchy without stub files, and file-less page templates
@@ -66,6 +72,9 @@ Explore more at https://github.com/pressgang-wp/pressgang.
 * Retrospective tag marking the legacy fork baseline
 
 == Upgrade Notice ==
+= 2.1.1 =
+Adds the `#[Property]` attribute for models. No changes are needed to existing code; `HandlesDynamicGetters` keeps working.
+
 = 2.1.0 =
 Requires PHP 8.3 and Twig 3.21. Existing array manifests, Twig extension managers and constructor-registered hooks keep working; the attribute forms are additive.
 
