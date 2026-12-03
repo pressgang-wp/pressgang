@@ -72,7 +72,7 @@ trait HasRecaptcha {
 	 *
 	 * @return object|null The decoded JSON response from the reCAPTCHA API, or null on failure.
 	 */
-	protected static function get_recaptcha_response( string $secret, string $value ): ?object {
+	protected static function get_recaptcha_response( #[\SensitiveParameter] string $secret, string $value ): ?object {
 		$response = \wp_remote_post( self::$recaptcha_verify_url, [
 			'body' => [
 				'secret'   => $secret,
