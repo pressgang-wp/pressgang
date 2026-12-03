@@ -3,6 +3,7 @@
 namespace PressGang\Controllers;
 
 use PressGang\Attributes\Context;
+use PressGang\Attributes\MethodAttributes;
 
 /**
  * Works out which methods a controller class publishes with #[Context].
@@ -45,7 +46,7 @@ final class ContextGetterResolver {
 		$getters = [];
 
 		foreach ( ( new \ReflectionClass( $class ) )->getMethods() as $method ) {
-			$attribute = self::find_attribute( $method );
+			$attribute = MethodAttributes::find( $method, Context::class );
 
 			if ( null === $attribute ) {
 				continue;
@@ -63,34 +64,5 @@ final class ContextGetterResolver {
 		}
 
 		return $getters;
-	}
-
-	/**
-	 * Finds #[Context] on a method or on the parent method it overrides.
-	 *
-	 * PHP does not inherit attributes through overrides; without this walk an
-	 * overriding child would silently drop the context key.
-	 *
-	 * @param \ReflectionMethod $method
-	 *
-	 * @return Context|null
-	 */
-	private static function find_attribute( \ReflectionMethod $method ): ?Context {
-
-		while ( true ) {
-			$attributes = $method->getAttributes( Context::class );
-
-			if ( [] !== $attributes ) {
-				return $attributes[0]->newInstance();
-			}
-
-			$parent = $method->getDeclaringClass()->getParentClass();
-
-			if ( false === $parent || ! $parent->hasMethod( $method->getName() ) ) {
-				return null;
-			}
-
-			$method = $parent->getMethod( $method->getName() );
-		}
 	}
 }
