@@ -143,9 +143,19 @@ composer phpstan          # run static analysis (PHPStan, level 8)
 composer check            # local convenience: test:compat + phpstan
 ```
 
-Tests use PHPUnit + BrainMonkey — no WordPress installation required. See the [Testing docs](https://docs.pressgang.dev/TESTING) for details on writing new tests and running static analysis.
+Tests use PHPUnit + BrainMonkey — no WordPress installation required. See the [Testing docs](https://docs.pressgang.dev/testing/) for details on writing new tests and running static analysis.
 
 ## 📖 Documentation
+
+The documentation source and sidebar live in [`docs/`](docs/SUMMARY.md).
+To preview the GitHub Pages build locally after activating a Python virtual environment:
+
+```bash
+python -m pip install -r requirements-docs.txt
+python scripts/prepare-docs.py
+zensical build --config-file build/zensical.toml --clean --strict
+zensical serve --config-file build/zensical.toml
+```
 
 Uncover the buried treasure at: **[docs.pressgang.dev](https://docs.pressgang.dev/)**
 

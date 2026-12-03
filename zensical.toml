@@ -1,0 +1,21 @@
+# Run python3 scripts/prepare-docs.py to generate the build configuration.
+[project]
+site_name = "PressGang"
+site_description = "Documentation for the PressGang WordPress parent theme framework."
+docs_dir = "docs-source"
+site_dir = "docs-site"
+repo_url = "https://github.com/pressgang-wp/pressgang"
+repo_name = "pressgang-wp/pressgang"
+
+[project.theme]
+features = ["navigation.sections", "navigation.footer", "content.code.copy"]
+
+[project.markdown_extensions]
+admonition = {}
+"pymdownx.tabbed" = { alternate_style = true }
+"pymdownx.superfences" = { custom_fences = [
+    { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+] }
+
+[project.plugins.redirects.redirect_maps]
+"TESTING.md" = "testing.md"
