@@ -300,10 +300,16 @@ Registered via `config/blocks.php`.
 ## Snippets
 
 Snippets are **self-contained, hook-based behaviours** — a class implementing
-`PressGang\Snippets\SnippetInterface` that registers all its hooks in its
-constructor and does one thing. They are not view partials and not logic
-containers for a template.
+`PressGang\Snippets\SnippetInterface` that declares all its hooks and does one
+thing. They are not view partials and not logic containers for a template.
 
+- Prefer hook attributes for new snippets: `#[Action( 'init' )]` /
+  `#[Filter( 'query_vars', priority: 20 )]` (`PressGang\Attributes\*`) on a
+  **public** method. PressGang registers them when it builds the snippet, and
+  takes the accepted-argument count from the method's parameters.
+- Use `add_action()` / `add_filter()` in the constructor only for hook names
+  built at runtime. Never register the same method both ways.
+- Other classes opt in with `PressGang\Hooks\HookRegistrar::register( $this )`.
 - Registered via `config/snippets.php` as `name => constructor args`.
 - Resolved by `Util\ClassResolver`: a fully qualified name is used as-is;
   otherwise `{ChildNamespace}\Snippets\{name}` then `PressGang\Snippets\{name}`.

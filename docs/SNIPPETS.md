@@ -102,6 +102,7 @@ Here's what a typical snippet looks like — this one adds Google Analytics trac
 ```php
 namespace PressGang\Snippets;
 
+use PressGang\Attributes\Action;
 use Timber\Timber;
 
 /**
@@ -113,15 +114,14 @@ use Timber\Timber;
  */
 class GoogleAnalytics implements SnippetInterface {
 
-    public function __construct(array $args) {
-        \add_action('customize_register', [$this, 'add_to_customizer']);
-        \add_action('wp_head', [$this, 'script']);
-    }
+    public function __construct(array $args) {}
 
+    #[Action('customize_register')]
     public function add_to_customizer(\WP_Customize_Manager $wp_customize): void {
         // Add Customizer section, setting, and control...
     }
 
+    #[Action('wp_head')]
     public function script(): void {
         if ($google_analytics_id = \get_theme_mod('google-analytics-id')) {
             Timber::render('snippets/google-analytics.twig', [
@@ -135,10 +135,37 @@ class GoogleAnalytics implements SnippetInterface {
 
 Key things to notice:
 
-* **Constructor registers hooks** — `customize_register` for the Customizer UI, `wp_head` for the script output.
-* **No work in the constructor itself** — it only wires up hooks for WordPress to call later.
+* **Hooks are declared on the methods** — `customize_register` for the Customizer UI, `wp_head` for the script output. See [Hook Attributes](#hook-attributes).
+* **No work in the constructor** — it only stores arguments, and here there are none. WordPress calls the hooked methods later.
 * **Renders via Timber** — output goes through a Twig template, not inline `echo` statements.
 * **Guards its output** — checks that a tracking ID exists before rendering anything.
+
+## Hook Attributes
+
+Instead of `add_action()` / `add_filter()` lines in the constructor, a snippet can declare each hook on the method it calls. PressGang registers them when it builds the snippet:
+
+```php
+use PressGang\Attributes\Action;
+use PressGang\Attributes\Filter;
+
+#[Action( 'wp_head' )]
+public function script(): void { /* ... */ }
+
+#[Filter( 'query_vars' )]
+public function add_query_vars( array $vars ): array { /* ... */ }
+
+#[Action( 'save_post', priority: 20 )]
+public function on_save( int $post_id, \WP_Post $post ): void { /* ... */ }
+```
+
+* **Argument count comes from the method.** `on_save()` takes two parameters, so WordPress is told to pass two. There is no fourth argument to forget; pass `accepted_args:` only for a variadic method.
+* **Priority** defaults to 10, as in WordPress.
+* **Repeat the attribute** to hook one method to several hooks.
+* **Methods must be public**, because WordPress calls them from outside the class. Anything else throws a `LogicException` when the snippet is built.
+* **Hook names are fixed.** For a name built at runtime (`"save_post_{$type}"`), keep calling `add_action()` in the constructor. Both styles can be mixed in one class.
+* **Overrides keep their hooks.** A child class that overrides a hooked method does not need to repeat the attribute.
+
+Any other class can opt in by calling `PressGang\Hooks\HookRegistrar::register( $this )` once, typically at the end of its constructor.
 
 ## Writing Your Own Snippets
 
@@ -154,6 +181,7 @@ Place it in your child theme's `src/Snippets/` directory:
 ```php
 namespace YourTheme\Snippets;
 
+use PressGang\Attributes\Action;
 use PressGang\Snippets\SnippetInterface;
 
 /**
@@ -168,9 +196,9 @@ class AdminBarQuoteButton implements SnippetInterface {
 
     public function __construct(array $args) {
         $this->url = $args['url'] ?? '/contact';
-        \add_action('admin_bar_menu', [$this, 'add_button'], 100);
     }
 
+    #[Action('admin_bar_menu', priority: 100)]
     public function add_button(\WP_Admin_Bar $admin_bar): void {
         if (!\current_user_can('edit_posts') || !\is_singular('product')) {
             return;
