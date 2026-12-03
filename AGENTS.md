@@ -96,8 +96,9 @@ class Person extends \Timber\Post {
   Timber's own rule that an empty result reads as `false`, and Timber stores
   the first read on the object; later `timber/{type}/meta` filters also run on
   the result. Twig reads behave the same in both forms.
-- The PHPStan extension types trait getters only; `#[Property]` reads are not
-  yet typed.
+- The PHPStan extension types both forms. For `#[Property]`, `meta( 'field' )`
+  has the method's return type and `$post->field` has its truthy part or
+  `false`.
 
 ### ACF relationship/post-object values
 

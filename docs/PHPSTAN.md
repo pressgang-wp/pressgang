@@ -180,9 +180,31 @@ services:
 ## Models using `#[Property]`
 
 A model can expose a method with `#[Property]` (`PressGang\Attributes\Property`)
-and no trait. The extension does not type those reads yet: `$model->field` and
-`$model->meta( 'field' )` keep Timber's declared types. Use the trait where
-static typing of model properties matters.
+and no trait. The extension types both ways of reading it:
+
+```php
+class Person extends \Timber\Post {
+    #[Property]
+    protected function get_full_name(): string { /* ... */ }
+
+    #[Property]
+    protected function get_partner(): ?Person { /* ... */ }
+}
+
+$person->meta( 'full_name' ); // string
+$person->meta( 'partner' );   // Person|null
+$person->full_name;           // non-falsy-string|false
+$person->partner;             // Person|false
+```
+
+`meta()` has the method's own return type. A property read goes through
+Timber's `__get()`, which keeps a truthy value and returns `false` for anything
+else, so its type is the truthy part of the return type or `false`. An explicit
+name, as in `#[Property( 'headline' )]`, is typed under that name, and an
+override in a child class keeps the attribute. Inside the marked method,
+`$this->meta()` for its own field keeps Timber's declared type, because it
+reads the stored value. Typing applies to classes extending `Timber\CoreEntity`
+that leave Timber's `meta()` and `__get()` in place.
 
 ## Getters that read their own field
 

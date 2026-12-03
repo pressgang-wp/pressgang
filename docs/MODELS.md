@@ -101,7 +101,7 @@ It remains fully supported, and `#[Memoize]` works with it too. Prefer `#[Proper
 | `$post->field` in PHP when the result is empty | `false`, as for any Timber meta read | The method's own value |
 | `$post->field` in PHP, read twice | Stored on the object after the first read | Runs the method each time, unless `#[Memoize]` |
 | Later `timber/{type}/meta` filters | Run on the result | Do not run |
-| Static typing with the [PHPStan extension](PHPSTAN.md) | Not yet | Typed |
+| Static typing with the [PHPStan extension](PHPSTAN.md) | Typed | Typed |
 
 Use one form per model.
 
