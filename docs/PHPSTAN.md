@@ -177,30 +177,47 @@ services:
             - phpstan.broker.dynamicMethodReturnTypeExtension
 ```
 
-## Avoiding getter/meta recursion
+## Getters that read their own field
 
-This getter calls itself indirectly through the trait:
+A getter may read the field it is named after:
 
 ```php
-/** @return mixed */
-public function get_label(): mixed {
-    return $this->meta( 'label' );
+/** @return string */
+public function get_label(): string {
+    return $this->meta( 'label' ) ?: $this->post_title;
 }
 ```
 
-The extension reports `pressgang.recursiveMetaGetter`. Either rename the method
-without the `get_` prefix, or read the parent implementation directly:
+While `get_label()` is running, the trait passes `$this->meta( 'label' )` and
+`$this->label` through to Timber, so the getter receives the stored value
+rather than calling itself. Inside the getter that inner `meta()` call keeps
+Timber's declared return type; everywhere else `meta( 'label' )` has the
+getter's type.
+
+Framework versions before this guard recursed without end here. When the
+extension analyses a theme against one of those versions it still reports
+`pressgang.recursiveMetaGetter`; rename the method without the `get_` prefix,
+call `parent::meta( 'label' )`, or update the framework. The rule checks direct
+`$this->meta()` calls with a matching constant string inside the getter. It
+does not follow cycles through other methods or nested closure bodies.
+
+## Memoized getters
+
+Mark a getter `#[Memoize]` (`PressGang\Attributes\Memoize`) to compute it once
+per model instance:
 
 ```php
-/** @return mixed */
-public function get_label(): mixed {
-    return parent::meta( 'label' );
+#[Memoize]
+protected function get_workstreams(): PostQuery {
+    return Quartermaster::posts( 'workstream' )->whereMeta( 'theme', $this->ID )->timber();
 }
 ```
 
-The rule checks direct `$this->meta()` calls with a matching constant string
-inside the getter. It does not follow cycles through other methods or nested
-closure bodies.
+The cached value is used by `$model->workstreams`, `{{ model.workstreams }}`
+and `meta( 'workstreams' )`. A direct `$this->get_workstreams()` call always
+runs the method, so read the property instead when the cache matters. The
+getter must take no parameters; otherwise the first read throws a
+`LogicException`. An override in a child class keeps the attribute.
 
 ## Optional manifest-omission advice
 

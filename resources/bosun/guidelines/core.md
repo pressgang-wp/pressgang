@@ -47,8 +47,13 @@ snippet, a Twig filter or a controller getter repeated per template.
 - Extend `Timber\Post` (or `Timber\Term`), `use PressGang\Traits\HandlesDynamicGetters`,
   and define `protected function get_full_name(): string`. Twig then reads it as
   a property, `{{ person.full_name|e }}`, and `person.meta('full_name')` returns
-  it too. A getter shadows a meta key of the same name, so do not reuse a field
-  name whose raw value is still needed.
+  it too. A getter shadows a meta key of the same name for every outside caller;
+  inside the getter itself, `$this->meta('full_name')` returns the stored value,
+  so a getter can wrap its own field with a fallback.
+- Mark a getter `#[Memoize]` (`PressGang\Attributes\Memoize`) when it runs a
+  query or builds something costly: it is then computed once per instance for
+  property and `meta()` reads. It must take no parameters, and a direct
+  `get_x()` call still bypasses the cache.
 - Map the class in `config/timber-class-map.php`
   (`'post' => [ 'person' => Person::class ]`). This file replaces the parent's
   map rather than merging with it, so re-declare
