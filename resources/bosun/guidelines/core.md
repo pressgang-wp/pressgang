@@ -168,3 +168,19 @@ retain collection caches only for actual reuse, including headings/enrichment.
 Metadata access on an existing model and pagination on an existing collection
 are presentation operations; the prohibition on Twig queries concerns building
 or executing independent queries, not these model APIs.
+
+### Theme assets and editor canvas
+
+Declare theme-wide scripts in `config/scripts.php` and styles in
+`config/styles.php`. Use `ver` for a script version and `hook` for its enqueue
+action. Declare block-specific assets in `block.json`.
+
+Use `enqueue_block_editor_assets` for editor UI scripts. For editor CSS, check
+the installed snippets package for `Theme\EditorStyles` and its `path` and
+`block_editor_only` options before writing a custom snippet.
+
+For a theme-wide script used by editor content, configure a dedicated enqueue
+hook in `config/scripts.php`. Dispatch it from `enqueue_block_assets` in a
+snippet guarded by `is_admin()` to keep it off the public frontend. WordPress
+can still load the script both inside and outside the editor iframe. Verify it
+works in the iframe, handles both contexts, and stays off public pages.
