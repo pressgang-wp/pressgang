@@ -206,6 +206,77 @@ class TimberServiceProviderTest extends TestCase {
 		$provider->add_to_twig( $twig );
 	}
 
+	/**
+	 * Boots a provider with the given Twig extension classes and returns a
+	 * Twig environment holding the given templates.
+	 *
+	 * @param array<int, class-string>  $classes
+	 * @param array<string, string>     $templates
+	 */
+	private function twig_with( array $classes, array $templates ): Environment {
+		$configLoader = $this->createStub( ConfigLoaderInterface::class );
+		$configLoader->method( 'load' )->willReturn( [
+			'context-managers' => [],
+			'twig-extensions'  => $classes,
+		] );
+
+		Config::set_loader( $configLoader );
+		$this->stubApplyFilters();
+		Functions\expect( 'add_filter' )->zeroOrMoreTimes();
+
+		$provider = new TimberServiceProvider();
+		$provider->boot();
+
+		return $provider->add_to_twig( new Environment( new ArrayLoader( $templates ) ) );
+	}
+
+	/** @test */
+	public function attribute_classes_register_functions_and_filters_without_the_interface(): void {
+		$twig = $this->twig_with(
+			[ AttributedTwigExtension::class ],
+			[ 't' => "{{ shout('a') }} {{ 'b'|exclaim }}" ]
+		);
+
+		$this->assertSame( 'A b!', $twig->render( 't' ) );
+	}
+
+	/** @test */
+	public function attribute_classes_are_only_instantiated_when_a_template_calls_them(): void {
+		AttributedTwigExtension::$instances = 0;
+
+		$twig = $this->twig_with(
+			[ AttributedTwigExtension::class ],
+			[ 't' => "{{ shout('a') }}{{ shout('b') }}" ]
+		);
+
+		$this->assertSame( 0, AttributedTwigExtension::$instances );
+
+		$twig->render( 't' );
+
+		$this->assertSame( 1, AttributedTwigExtension::$instances );
+	}
+
+	/** @test */
+	public function a_manager_can_combine_the_interface_with_attributes_on_one_instance(): void {
+		$twig = $this->twig_with(
+			[ HybridTwigExtensionManager::class ],
+			[ 't' => '{{ hybrid_global }}, {{ hybrid_origin() }}' ]
+		);
+
+		// The attributed method runs on the instance the interface path built.
+		$this->assertSame( 'global, manager instance', $twig->render( 't' ) );
+	}
+
+	/** @test */
+	public function several_attribute_classes_register_side_by_side(): void {
+		$twig = $this->twig_with(
+			[ AttributedTwigExtension::class, HybridTwigExtensionManager::class ],
+			[ 't' => "{{ shout('a') }}, {{ hybrid_origin() }}" ]
+		);
+
+		$this->assertSame( 'A, manager instance', $twig->render( 't' ) );
+	}
+
 	/** @test */
 	public function register_snippets_adds_timber_locations_filter(): void {
 		$configLoader = $this->createStub( ConfigLoaderInterface::class );
@@ -272,5 +343,52 @@ class StubTwigExtensionManager implements TwigExtensionManagerInterface {
 	}
 
 	public function add_twig_globals( Environment $twig ): void {
+	}
+}
+
+/**
+ * Plain class registered through Twig's own attributes.
+ */
+class AttributedTwigExtension {
+
+	public static int $instances = 0;
+
+	public function __construct() {
+		++self::$instances;
+	}
+
+	#[\Twig\Attribute\AsTwigFunction( 'shout' )]
+	public function shout( string $value ): string {
+		return strtoupper( $value );
+	}
+
+	#[\Twig\Attribute\AsTwigFilter( 'exclaim' )]
+	public function exclaim( string $value ): string {
+		return $value . '!';
+	}
+}
+
+/**
+ * Manager that supplies a global through the interface and a function
+ * through an attribute.
+ */
+class HybridTwigExtensionManager implements TwigExtensionManagerInterface {
+
+	private string $origin = 'new instance';
+
+	public function add_twig_functions( Environment $twig ): void {
+	}
+
+	public function add_twig_filters( Environment $twig ): void {
+	}
+
+	public function add_twig_globals( Environment $twig ): void {
+		$this->origin = 'manager instance';
+		$twig->addGlobal( 'hybrid_global', 'global' );
+	}
+
+	#[\Twig\Attribute\AsTwigFunction( 'hybrid_origin' )]
+	public function origin(): string {
+		return $this->origin;
 	}
 }

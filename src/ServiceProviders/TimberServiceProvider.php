@@ -4,6 +4,7 @@ namespace PressGang\ServiceProviders;
 
 use PressGang\Bootstrap\Config;
 use PressGang\ContextManagers\ContextManagerInterface;
+use PressGang\TwigExtensions\AttributeExtensionRegistrar;
 use PressGang\TwigExtensions\TwigExtensionManagerInterface;
 use Twig\Environment;
 
@@ -18,6 +19,14 @@ class TimberServiceProvider implements ServiceProviderInterface {
 
 	/** @var array<int, TwigExtensionManagerInterface> */
 	protected array $twig_extensions = [];
+
+	/**
+	 * Configured Twig extension classes that do not implement the manager
+	 * interface; built when a template first calls an attributed method.
+	 *
+	 * @var array<int, class-string>
+	 */
+	protected array $twig_attribute_classes = [];
 
 	/**
 	 * Registers all managers and hooks into timber/context and timber/twig filters.
@@ -54,12 +63,21 @@ class TimberServiceProvider implements ServiceProviderInterface {
 	}
 
 	/**
-	 * Instantiates Twig extension managers listed in config/twig-extensions.php.
+	 * Registers the classes listed in config/twig-extensions.php.
+	 *
+	 * Managers implementing the interface are instantiated now; classes that only
+	 * carry Twig attributes are instantiated when a template first calls them.
 	 */
 	protected function register_twig_extension_managers(): void {
 		foreach ( Config::get( 'twig-extensions' ) as $manager_class ) {
-			if ( is_string( $manager_class ) && $this->is_twig_extension_manager_class( $manager_class ) ) {
+			if ( ! is_string( $manager_class ) ) {
+				continue;
+			}
+
+			if ( $this->is_twig_extension_manager_class( $manager_class ) ) {
 				$this->register_twig_extension_manager( new $manager_class() );
+			} elseif ( class_exists( $manager_class ) ) {
+				$this->twig_attribute_classes[] = $manager_class;
 			}
 		}
 	}
@@ -130,6 +148,8 @@ class TimberServiceProvider implements ServiceProviderInterface {
 			$manager->add_twig_filters( $twig );
 			$manager->add_twig_globals( $twig );
 		}
+
+		AttributeExtensionRegistrar::register( $twig, $this->twig_extensions, $this->twig_attribute_classes );
 
 		return $twig;
 	}
