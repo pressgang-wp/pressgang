@@ -16,11 +16,10 @@ Muster is a **WordPress-native toolkit for deterministic content provisioning
 and development fixtures**. No Models, no ORM, no mapping of application objects
 onto `wp_posts` and `wp_postmeta`. 🧭
 
-{% hint style="success" %}
-Muster ships as a **standalone package**. It does **not** depend on the PressGang
-theme framework — you can use it in any WordPress project. Its only requirements
-are PHP and FakerPHP.
-{% endhint %}
+> [!TIP]
+> Muster ships as a **standalone package**. It does **not** depend on the PressGang
+> theme framework — you can use it in any WordPress project. Its only requirements
+> are PHP and FakerPHP.
 
 ---
 
@@ -65,11 +64,10 @@ the same site).
 | ⚓ | **WordPress-native, no ORM** | Builders write through `wp_insert_post()` and friends, so hooks fire, caches invalidate, and ACF behaves as it does in wp-admin. |
 | 👥 | **Fixtures live in code review** | A colleague can read the diff of your content in a PR — not a sentence anyone says about a `.sql` file. |
 
-{% hint style="info" %}
-Muster takes useful inspiration from seeders and factories in Laravel, Rails, and
-other frameworks. It adapts those ideas to WordPress rather than porting their
-persistence models.
-{% endhint %}
+> [!NOTE]
+> Muster takes useful inspiration from seeders and factories in Laravel, Rails, and
+> other frameworks. It adapts those ideas to WordPress rather than porting their
+> persistence models.
 
 ---
 
@@ -77,11 +75,11 @@ persistence models.
 
 Install it in the child theme (or plugin) that owns the fixtures:
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 composer require --dev pressgang-wp/muster
 ```
-{% endcode %}
 
 **Requirements:** PHP 8.3+, FakerPHP 1.24+, a loaded WordPress runtime when
 resources are persisted, and WP-CLI for the `wp capstan` commands.
@@ -95,31 +93,29 @@ Seeders live in a top-level `muster/` directory, mapped under your composer
 code, so they belong beside the dev-only Muster dependency, not in the shipped
 `src/`:
 
-{% code title="composer.json" %}
+**composer.json**
+
 ```json
 "autoload-dev": { "psr-4": { "App\\Muster\\": "muster/" } }
 ```
-{% endcode %}
 
 (`wp capstan make muster` scaffolds into `muster/` and prints this mapping.)
 
-{% hint style="warning" %}
-Muster is **pre-1.0**. The public API may still change between minor versions —
-pin an exact version if that matters to you.
-{% endhint %}
+> [!WARNING]
+> Muster is **pre-1.0**. The public API may still change between minor versions —
+> pin an exact version if that matters to you.
 
 ---
 
 ## 🚀 Your first Muster
 
-{% stepper %}
-{% step %}
 #### Describe the content
 
 A Muster is one class with a `run()` method. Every builder needs a `key()` — the
 stable name Muster uses to recognise this resource on the next run.
 
-{% code title="muster/SiteMuster.php" %}
+**muster/SiteMuster.php**
+
 ```php
 <?php
 
@@ -141,45 +137,38 @@ final class SiteMuster extends Muster
     }
 }
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 #### Preview it — no writes
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp capstan seed --dry-run
 ```
-{% endcode %}
 
 ```text
 Plan:
   CREATE   post   [site] page:about -> about-us
   Summary: create=1 update=0 keep=0 prune=0 conflict=0
 ```
-{% endstep %}
 
-{% step %}
 #### Apply it
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp capstan seed --seed=1234
 ```
-{% endcode %}
 
 Muster prints the plan, re-resolves WordPress state, then writes.
-{% endstep %}
 
-{% step %}
 #### Run it again
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp capstan seed --seed=1234
 ```
-{% endcode %}
 
 ```text
 Plan:
@@ -188,8 +177,6 @@ Plan:
 ```
 
 **No duplicate. No drift.** That's the whole idea.
-{% endstep %}
-{% endstepper %}
 
 ---
 
@@ -217,7 +204,8 @@ or any custom declaration implementing `PressGang\Muster\Contracts\PersistableDe
 
 ## ✍️ A fuller example
 
-{% code title="muster/SiteMuster.php" %}
+**muster/SiteMuster.php**
+
 ```php
 <?php
 
@@ -283,32 +271,30 @@ final class SiteMuster extends Muster
     }
 }
 ```
-{% endcode %}
 
 Every write goes through WordPress-native functions such as `wp_insert_post()`,
 `wp_update_post()`, `wp_insert_term()`, `wp_update_user()`, and
 `wp_update_nav_menu_item()`. ACF values use its public `update_field()` API.
 
-{% hint style="info" %}
-**Less ceremony, same guarantees** (see [ADR 0006](https://github.com/pressgang-wp/pressgang-muster/blob/main/docs/adr/0006-seeder-authoring-ergonomics.md)):
+> [!NOTE]
+> **Less ceremony, same guarantees** (see [ADR 0006](https://github.com/pressgang-wp/pressgang-muster/blob/main/docs/adr/0006-seeder-authoring-ergonomics.md)):
+>
+> - **Pattern rows self-key** from the pattern name and one-based index
+>   (`article-fixtures:1`, `article-fixtures:2`, …) when the recipe sets no
+>   `key()` — stable and independent of the slug, so re-runs and resets behave
+>   exactly as with a hand-written key. Call `key()` to override it.
+> - **`withThumbnail()`** gives each row a deterministic placeholder featured
+>   image without a hand-written after-hook.
+> - **A post's `status` defaults to `publish` and its `date` to the fixture
+>   epoch** on first insert — so the common row writes neither. An explicit
+>   `status()`/`date()` still wins, and the default applies to inserts only, never
+>   overwriting a field on a re-run.
+> - **`content($type)`** returns a post pre-filled with a generated title, body,
+>   and the ACF values `acfFor($type)` derives — the "populated content" shape in
+>   one place. Override any field afterwards; it is opt-in, so bare `post()` still
+>   writes only what you declare (what the sparse "minimal" fixtures rely on).
 
-- **Pattern rows self-key** from the pattern name and one-based index
-  (`article-fixtures:1`, `article-fixtures:2`, …) when the recipe sets no
-  `key()` — stable and independent of the slug, so re-runs and resets behave
-  exactly as with a hand-written key. Call `key()` to override it.
-- **`withThumbnail()`** gives each row a deterministic placeholder featured
-  image without a hand-written after-hook.
-- **A post's `status` defaults to `publish` and its `date` to the fixture
-  epoch** on first insert — so the common row writes neither. An explicit
-  `status()`/`date()` still wins, and the default applies to inserts only, never
-  overwriting a field on a re-run.
-- **`content($type)`** returns a post pre-filled with a generated title, body,
-  and the ACF values `acfFor($type)` derives — the "populated content" shape in
-  one place. Override any field afterwards; it is opt-in, so bare `post()` still
-  writes only what you declare (what the sparse "minimal" fixtures rely on).
-{% endhint %}
-
-<details>
+<details markdown="1">
 
 <summary><strong>Declare fields as an array — <code>fill()</code></strong></summary>
 
@@ -341,7 +327,7 @@ a fixture generated from an existing entity is simply a `fill([...])` array.
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Reusable recipes, states, and sequences</strong></summary>
 
@@ -350,7 +336,8 @@ to produce a resource declaration, not a Model or attribute map (see ADR 0007).
 It lives in the theme's `muster/Recipes/` directory: implement `define()` with the
 default shape, and add named variations as methods that return `$this->state(...)`.
 
-{% code title="muster/Recipes/ArticleRecipe.php" %}
+**muster/Recipes/ArticleRecipe.php**
+
 ```php
 final class ArticleRecipe extends \PressGang\Muster\Patterns\Recipe
 {
@@ -365,7 +352,6 @@ final class ArticleRecipe extends \PressGang\Muster\Patterns\Recipe
     }
 }
 ```
-{% endcode %}
 
 Reuse it in a seed or a test — `count()->create()` seeds a self-keyed batch,
 states compose immutably, and `Pattern::using()` feeds it to a pattern:
@@ -387,7 +373,7 @@ in both a seeder and a test.
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Ordered Musters and logical-key references</strong></summary>
 
@@ -453,7 +439,7 @@ Muster class: `$this->ref('user:editor', 'site')`.
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Shorthand for registered post types</strong></summary>
 
@@ -482,28 +468,18 @@ how Muster **discovers** the current object.
 
 Posts, terms, users, and comments use **merge-upsert** semantics:
 
-{% stepper %}
-{% step %}
 #### Resolve
 Find an owned resource by scenario and logical key.
-{% endstep %}
 
-{% step %}
 #### Check
 Inspect the current WordPress locator for collisions.
-{% endstep %}
 
-{% step %}
 #### Create or update
 Create when absent. When present, update **only** the fields explicitly supplied.
-{% endstep %}
 
-{% step %}
 #### Preserve
 Omitted fields keep their existing WordPress values. An explicitly empty value
 clears a field.
-{% endstep %}
-{% endstepper %}
 
 | Resource | Current locator |
 | --- | --- |
@@ -515,14 +491,13 @@ clears a field.
 | Attachment | Attachment slug |
 | Menu | Menu name |
 
-{% hint style="warning" %}
-**A locator match does not prove ownership.** If a matching resource exists but is
-not registered to this Muster key, saving fails. Call `adopt()` only when the
-declaration intentionally takes responsibility for that existing object. Adoption
-never steals a resource already owned by another Muster or key.
-{% endhint %}
+> [!WARNING]
+> **A locator match does not prove ownership.** If a matching resource exists but is
+> not registered to this Muster key, saving fails. Call `adopt()` only when the
+> declaration intentionally takes responsibility for that existing object. Adoption
+> never steals a resource already owned by another Muster or key.
 
-<details>
+<details markdown="1">
 
 <summary><strong>Per-builder behaviour worth knowing</strong></summary>
 
@@ -578,10 +553,9 @@ re-resolves WordPress state and applies the declarations. WordPress has no
 transaction spanning all of its resource APIs, so the apply pass **validates
 again** rather than treating the earlier reads as a lock.
 
-{% hint style="warning" %}
-A normal CLI run calls `run()` **twice** — once to plan, once to apply. Keep
-`run()` declarative: no email, no remote APIs, no writes outside Muster builders.
-{% endhint %}
+> [!WARNING]
+> A normal CLI run calls `run()` **twice** — once to plan, once to apply. Keep
+> `run()` declarative: no email, no remote APIs, no writes outside Muster builders.
 
 Core post, term, user, and option fields can be proven unchanged and reported as
 `keep`. ACF/meta/taxonomy payloads and authoritative menu rebuilds are
@@ -623,21 +597,19 @@ deletes what the scenario owns but no longer declares, as if `run()` ended with
 old resource. Stale resources show as `prune` in the plan before anything is
 deleted.
 
-{% hint style="info" %}
-**Rolling back a seed.** `wp capstan seed --fresh` is Muster's equivalent of
-Laravel's `migrate:fresh --seed`: it deletes everything the scenario owns, across
-every called Muster, then seeds again. Adopted resources are owned too, so they
-are deleted and recreated. If a seed adopts the page WordPress uses as its front
-page, also declare `show_on_front` and `page_on_front` with `option()` so the
-rebuilt page becomes the front page again.
-{% endhint %}
+> [!NOTE]
+> **Rolling back a seed.** `wp capstan seed --fresh` is Muster's equivalent of
+> Laravel's `migrate:fresh --seed`: it deletes everything the scenario owns, across
+> every called Muster, then seeds again. Adopted resources are owned too, so they
+> are deleted and recreated. If a seed adopts the page WordPress uses as its front
+> page, also declare `show_on_front` and `page_on_front` with `option()` so the
+> rebuilt page becomes the front page again.
 
-{% hint style="danger" %}
-**Never prune after a partial `--only` run.** Declarations in skipped groups
-cannot be judged stale. Muster enforces this: `resetOwned()`, `pruneOwned()` and
-`--prune` fail when `--only` is active, because they reconcile the complete
-ownership scope.
-{% endhint %}
+> [!CAUTION]
+> **Never prune after a partial `--only` run.** Declarations in skipped groups
+> cannot be judged stale. Muster enforces this: `resetOwned()`, `pruneOwned()` and
+> `--prune` fail when `--only` is active, because they reconcile the complete
+> ownership scope.
 
 ---
 
@@ -649,7 +621,8 @@ instead of writing each builder. `assemble()` derives all of it through the same
 primitives (self-keyed patterns, `withThumbnail()`, `content()`), so determinism,
 ownership, and plan/apply are identical to a hand-written seed:
 
-{% code title="muster/SiteMuster.php" %}
+**muster/SiteMuster.php**
+
 ```php
 public function run(): void
 {
@@ -665,7 +638,6 @@ public function run(): void
     ]);
 }
 ```
-{% endcode %}
 
 Each section runs in its own group (`terms:topic`, `posts:article`, `pages`,
 `menus:primary`), so `--only` selects it. The manifest is the terse default; for
@@ -678,7 +650,8 @@ values — the same array shape a builder's `fill()` takes — applied to every
 generated row on top of its generated content. It is the manifest's way to
 declare concrete values, not just generated ones:
 
-{% code title="muster/SiteMuster.php" %}
+**muster/SiteMuster.php**
+
 ```php
 'posts' => [
     'page' => ['count' => 1, 'fill' => [
@@ -688,7 +661,6 @@ declare concrete values, not just generated ones:
     ]],
 ],
 ```
-{% endcode %}
 
 Row slugs stay self-keyed unless `fill` sets `post_name`; for different explicit
 values per row, reach for a Recipe.
@@ -699,17 +671,16 @@ values per row, reach for a Recipe.
 `SiteMuster` from its registered post types, taxonomies, page templates, menu
 locations, and ACF JSON:
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp capstan make muster          # preview muster/SiteMuster.php
 wp capstan make muster --force  # write it once
 ```
-{% endcode %}
 
-{% hint style="info" %}
-`make muster` is provided by **Capstan**. The `seed` and `muster` commands below
-ship with Muster itself.
-{% endhint %}
+> [!NOTE]
+> `make muster` is provided by **Capstan**. The `seed` and `muster` commands below
+> ship with Muster itself.
 
 The generated file is owned by the child theme and is never overwritten by the
 scaffold. It pins a `defaultEpoch()` and creates groups such as
@@ -717,9 +688,11 @@ scaffold. It pins a `defaultEpoch()` and creates groups such as
 Edit its counts, names, content, relationships, group names, and logical keys to
 fit the project.
 
-{% tabs %}
-{% tab title="Conventional seed" %}
-{% code title="Terminal" %}
+<details open markdown="1">
+<summary>Conventional seed</summary>
+
+**Terminal**
+
 ```bash
 wp capstan seed --seed=1234     # run the conventional SiteMuster
 wp capstan seed --dry-run       # plan without writes
@@ -730,16 +703,18 @@ wp capstan seed --format=json   # machine-readable plan and apply reports
 wp capstan seed --verbose       # builder and operation identity details
 wp capstan seed --quiet         # suppress successful human output
 ```
-{% endcode %}
 
-{% hint style="danger" %}
-`wp capstan seed` refuses to run when `WP_ENVIRONMENT_TYPE` is `production`.
-There is no override flag.
-{% endhint %}
-{% endtab %}
+> [!CAUTION]
+> `wp capstan seed` refuses to run when `WP_ENVIRONMENT_TYPE` is `production`.
+> There is no override flag.
 
-{% tab title="Named Muster" %}
-{% code title="Terminal" %}
+</details>
+
+<details markdown="1">
+<summary>Named Muster</summary>
+
+**Terminal**
+
 ```bash
 wp capstan muster App\\Muster\\DemoMuster --seed=1234
 wp capstan muster App\\Muster\\DemoMuster --dry-run
@@ -747,13 +722,15 @@ wp capstan muster App\\Muster\\DemoMuster --only=articles
 wp capstan muster App\\Muster\\DemoMuster --format=json
 wp capstan muster App\\Muster\\DemoMuster --verbose
 ```
-{% endcode %}
 
 The lower-level runner: you name the class, it runs. It has no production guard
 and no `--fresh` or `--prune`.
-{% endtab %}
 
-{% tab title="Flags" %}
+</details>
+
+<details markdown="1">
+<summary>Flags</summary>
+
 | Flag | Effect |
 | --- | --- |
 | `--seed=<int>` | Sets the global seed. |
@@ -765,8 +742,8 @@ and no `--fresh` or `--prune`.
 | `--format=json` | One object with `status`, ordered `operations`, and `summary`. No human log lines. |
 | `--verbose` | Declared field **names** and full operation identity — never values. |
 | `--quiet` | Suppresses progress and reports on success; errors remain visible. |
-{% endtab %}
-{% endtabs %}
+
+</details>
 
 ### Groups and `--only`
 
@@ -796,11 +773,10 @@ When `--only` is active, data declarations outside groups also fail. Without
 intentionally clears everything the Muster owns, then rebuilds only the selected
 groups.
 
-{% hint style="info" %}
-`--fresh` is ownership-aware and needs no custom `fresh()` method. The broad
-`truncate()` builder remains available for deliberately disposable databases, but
-the conventional fresh seed does not use it.
-{% endhint %}
+> [!NOTE]
+> `--fresh` is ownership-aware and needs no custom `fresh()` method. The broad
+> `truncate()` builder remains available for deliberately disposable databases, but
+> the conventional fresh seed does not use it.
 
 ---
 
@@ -808,22 +784,26 @@ the conventional fresh seed does not use it.
 
 Randomness and time are **separate inputs**.
 
-{% tabs %}
-{% tab title="🎰 Seed — the words" %}
+<details open markdown="1">
+<summary>🎰 Seed — the words</summary>
+
 An explicit seed gives Faker-backed values a repeatable sequence:
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp capstan seed --seed=1978
 ```
-{% endcode %}
 
 A Pattern seed overrides the run seed for that Pattern. Calls within a Pattern
 share one scoped `Victuals` instance, so the sequence is stable when the seed,
 call order, locale, and inputs are stable.
-{% endtab %}
 
-{% tab title="🕰️ Epoch — the dates" %}
+</details>
+
+<details markdown="1">
+<summary>🕰️ Epoch — the dates</summary>
+
 The fixture epoch defines what relative dates mean:
 
 ```php
@@ -837,27 +817,26 @@ Use `$this->epoch()` for the reference instant and `$this->at('+1 week')` for a
 resolved date. Victuals `date()`, `datetime()`, and `dateBetween()` use that same
 clock. Override temporarily:
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp capstan seed --epoch="2027-04-05 09:00:00+00:00"
 ```
-{% endcode %}
 
 An explicit CLI epoch takes precedence over `defaultEpoch()`.
-{% endtab %}
-{% endtabs %}
+
+</details>
 
 Without either input, Muster captures the system clock **once** and shares it
 across plan and apply. That keeps one invocation coherent, but does not make
 separate invocations repeatable.
 
-{% hint style="warning" %}
-**Two limits.** Faker's seeding uses PHP's global `mt_rand` stream, so
-interleaving independently seeded Faker instances can change their sequences. And
-`victuals()->raw()` bypasses Muster's curated clock behaviour.
-{% endhint %}
+> [!WARNING]
+> **Two limits.** Faker's seeding uses PHP's global `mt_rand` stream, so
+> interleaving independently seeded Faker instances can change their sequences. And
+> `victuals()->raw()` bypasses Muster's curated clock behaviour.
 
-<details>
+<details markdown="1">
 
 <summary><strong>WordPress-shaped content helpers</strong></summary>
 
@@ -907,16 +886,15 @@ slug (`site-options`), a `page_type` such as `front_page`, or a nav-menu-item
 location (`location/primary`). Groups on any of these resolve — not just post
 types and page templates.
 
-{% hint style="warning" %}
-**`acfFor()` is provisioning, not a side-effect-free lookup.** Relational and
-media fields need real WordPress IDs, so it may create supporting attachments,
-posts, or terms. Those receive reserved `acf:*` logical keys and are owned by the
-**run's scenario** — so several chained seeders that target the same field
-group share one placeholder rather than contending to own it. Relationship stub
-posts are dated a year before the fixture epoch and carry a placeholder featured
-image, so they never head date-ordered feeds or render thumbnail-less — and,
-because the date derives from the shared clock, output stays deterministic.
-{% endhint %}
+> [!WARNING]
+> **`acfFor()` is provisioning, not a side-effect-free lookup.** Relational and
+> media fields need real WordPress IDs, so it may create supporting attachments,
+> posts, or terms. Those receive reserved `acf:*` logical keys and are owned by the
+> **run's scenario** — so several chained seeders that target the same field
+> group share one placeholder rather than contending to own it. Relationship stub
+> posts are dated a year before the fixture epoch and carry a placeholder featured
+> image, so they never head date-ordered feeds or render thumbnail-less — and,
+> because the date derives from the shared clock, output stays deterministic.
 
 When ACF is active, the CLI wires `LiveAcfAdapter` and writes through
 `update_field()`. When ACF is unavailable, ACF payloads are not persisted.
@@ -966,15 +944,14 @@ A scenario owns a page's values as one resource: values already on the page need
 theme still registers the options page and its field groups; pages registered
 with a custom `post_id` are rejected.
 
-{% hint style="warning" %}
-**Meta and ACF are separate channels — don't cross them.** `->acf([...])` writes
-through ACF's `update_field()`, which also stores the field-key reference
-`get_field()` needs; `->meta([...])` writes raw post/term meta through
-`update_post_meta()`. They are not interchangeable — writing an ACF field's name
-as raw meta reads back empty. Muster guards this: a `meta()` key that `acf-json`
-registers as an ACF field for the post type or taxonomy is rejected on `save()`
-(plan and apply alike), pointing you at `acf()` instead.
-{% endhint %}
+> [!WARNING]
+> **Meta and ACF are separate channels — don't cross them.** `->acf([...])` writes
+> through ACF's `update_field()`, which also stores the field-key reference
+> `get_field()` needs; `->meta([...])` writes raw post/term meta through
+> `update_post_meta()`. They are not interchangeable — writing an ACF field's name
+> as raw meta reads back empty. Muster guards this: a `meta()` key that `acf-json`
+> registers as an ACF field for the post type or taxonomy is rejected on `save()`
+> (plan and apply alike), pointing you at `acf()` instead.
 
 This is especially valuable to [Shakedown](SHAKEDOWN.md): every ACF field group
 gets populated **and** minimal fixtures in an isolated sandbox, exercising both
@@ -985,7 +962,7 @@ missing-image bugs hide.
 
 ## 🧰 Builder reference
 
-<details>
+<details markdown="1">
 
 <summary><strong>Entry points</strong></summary>
 
@@ -1021,7 +998,8 @@ WordPress 7 / PHPUnit 9 integration harness for behaviour that stubs cannot
 prove — posts, terms, users, options, comments, ownership, dry-run planning,
 merge updates, and pruning against real core APIs and a real MySQL database.
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 export WP_TEST_DB_NAME=muster_test
 export WP_TEST_DB_USER=root
@@ -1029,12 +1007,10 @@ export WP_TEST_DB_PASSWORD=secret
 export WP_TEST_DB_HOST=127.0.0.1
 bin/run-integration-tests.sh
 ```
-{% endcode %}
 
-{% hint style="danger" %}
-**The database must be disposable.** WordPress's test harness installs and clears
-its prefixed tables. Never point it at a real site.
-{% endhint %}
+> [!CAUTION]
+> **The database must be disposable.** WordPress's test harness installs and clears
+> its prefixed tables. Never point it at a real site.
 
 GitHub Actions runs the unit suite on PHP 8.3 and 8.4, plus the integration suite
 against WordPress 7.0.1.

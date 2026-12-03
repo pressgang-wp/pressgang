@@ -8,11 +8,11 @@ The `MetaDescriptionService` generates a single, authoritative meta description 
 
 ### Usage in Twig
 
-{% code title="views/scaffold/head.twig" %}
+**views/scaffold/head.twig**
+
 ```twig
 {{ fn('wp_head') }}
 ```
-{% endcode %}
 
 That's it. PressGang's SEO service provider renders its fallback `<meta name="description">` tag through `wp_head` only when a dedicated SEO plugin is not detected.
 
@@ -20,7 +20,7 @@ That's it. PressGang's SEO service provider renders its fallback `<meta name="de
 
 The service uses a smart fallback chain to find the best description for each page type:
 
-<details>
+<details markdown="1">
 
 <summary><strong>Posts and Pages</strong></summary>
 
@@ -32,7 +32,7 @@ The service uses a smart fallback chain to find the best description for each pa
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Taxonomy Terms</strong></summary>
 
@@ -42,7 +42,7 @@ The service uses a smart fallback chain to find the best description for each pa
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Archives</strong></summary>
 
@@ -51,7 +51,7 @@ The service uses a smart fallback chain to find the best description for each pa
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Front Page</strong></summary>
 
@@ -79,9 +79,8 @@ Meta descriptions are cached per object using `wp_cache`, so the fallback chain 
 | ---------------------------- | ------ | ----------------- |
 | `pressgang_contact_to_email` | filter | ContactSubmission |
 
-{% hint style="success" %}
-The `MetaDescriptionService` can read Yoast SEO data when generating fallback descriptions, but PressGang does not output its own meta description tag when Yoast SEO, Rank Math, or All in One SEO is detected. This avoids duplicate description tags while keeping the fallback service useful for themes without a dedicated SEO plugin.
-{% endhint %}
+> [!TIP]
+> The `MetaDescriptionService` can read Yoast SEO data when generating fallback descriptions, but PressGang does not output its own meta description tag when Yoast SEO, Rank Math, or All in One SEO is detected. This avoids duplicate description tags while keeping the fallback service useful for themes without a dedicated SEO plugin.
 
 ## SEO Plugin Detection
 
@@ -93,12 +92,12 @@ PressGang checks common SEO plugin constants before rendering its fallback meta 
 
 The detection and rendering decision are filterable:
 
-{% code title="functions.php" %}
+**functions.php**
+
 ```php
 add_filter( 'pressgang_has_seo_plugin', '__return_true' );
 add_filter( 'pressgang_should_render_meta_description', '__return_false' );
 ```
-{% endcode %}
 
 ## Configuration
 
@@ -106,7 +105,8 @@ The `SeoServiceProvider` is registered by default in `config/service-providers.p
 
 To add `meta_description()` support to a theme, ensure the extension manager is listed:
 
-{% code title="config/twig-extensions.php" %}
+**config/twig-extensions.php**
+
 ```php
 return [
     \PressGang\TwigExtensions\GeneralExtensionManager::class,
@@ -114,4 +114,3 @@ return [
     // ...
 ];
 ```
-{% endcode %}

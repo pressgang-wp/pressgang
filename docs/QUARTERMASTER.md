@@ -10,17 +10,16 @@ Quartermaster is a fluent, args-first query builder for `WP_Query` and `WP_Term_
 
 Think of it as a reliable quartermaster for your query cargo — you decide what goes aboard, nothing gets smuggled in. 🧭
 
-{% hint style="success" %}
-Quartermaster ships as a **standalone package** in the PressGang ecosystem. It does **not** depend on the PressGang theme framework — you can use it in any WordPress project.
-{% endhint %}
+> [!TIP]
+> Quartermaster ships as a **standalone package** in the PressGang ecosystem. It does **not** depend on the PressGang theme framework — you can use it in any WordPress project.
 
 ## 📦 Install
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 composer require pressgang-wp/quartermaster
 ```
-{% endcode %}
 
 **Requirements:** PHP 8.3+
 
@@ -46,9 +45,8 @@ graph LR
 
 You still end up with **plain WordPress args**. No ORM. No hidden query engine. No lock-in. Just well-organised cargo. ⚓
 
-{% hint style="info" %}
-Sometimes raw `WP_Query` is fine — if your query is short and static, use it. Quartermaster shines when queries evolve, branch, or need to be composed without losing your bearings.
-{% endhint %}
+> [!NOTE]
+> Sometimes raw `WP_Query` is fine — if your query is short and static, use it. Quartermaster shines when queries evolve, branch, or need to be composed without losing your bearings.
 
 ---
 
@@ -60,10 +58,12 @@ Three real queries, as typically written in a theme — and the same queries wit
 
 The classic meta-date query: filter by an ACF date field, order by the same field, paginate.
 
-{% tabs %}
-{% tab title="😩 Before" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>😩 Before</summary>
+
+**Controller**
+
+```php linenums="1"
 $events = new WP_Query([
     'post_type'      => 'event',
     'post_status'    => 'publish',
@@ -82,14 +82,17 @@ $events = new WP_Query([
     ],
 ]);
 ```
-{% endcode %}
 
 Four things have to line up silently: `meta_key` must match the `meta_query` key, `orderby => meta_value` breaks without `meta_key`, the date format has to match ACF's storage, and `wp_date()` vs `date()` decides whether events flip a day at midnight in the wrong timezone.
-{% endtab %}
 
-{% tab title="⚓ After" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>⚓ After</summary>
+
+**Controller**
+
+```php linenums="1"
 $events = Quartermaster::posts('event')
     ->status('publish')
     ->paged(12)
@@ -97,20 +100,21 @@ $events = Quartermaster::posts('event')
     ->orderByMeta('start', 'ASC')
     ->wpQuery();
 ```
-{% endcode %}
 
 `whereMetaDate()` defaults to today via timezone-aware `wp_date()` in ACF's `Ymd` format, and `orderByMeta()` sets `meta_key` and `orderby` together — the pair that's easiest to get wrong by hand. If you *do* set `orderby => meta_value` without a key, `explain()` warns you.
-{% endtab %}
-{% endtabs %}
+
+</details>
 
 ### 2. Optional filters
 
 Filters that may or may not have a value — from an ACF field, a route param, a widget setting. Raw arrays force you to build conditionally.
 
-{% tabs %}
-{% tab title="😩 Before" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>😩 Before</summary>
+
+**Controller**
+
+```php linenums="1"
 $args = [
     'post_type'      => 'post',
     'post_status'    => 'publish',
@@ -145,14 +149,17 @@ if (! empty($exclude_ids)) {
 
 $posts = get_posts($args);
 ```
-{% endcode %}
 
 Most of the code is scaffolding around *maybe* having a value — and an accidental `'tax_query' => []` or `'post__not_in' => []` is a real bug (an empty `post__not_in` array changes nothing, but an empty *string* ID list can). The query's intent is buried.
-{% endtab %}
 
-{% tab title="⚓ After" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>⚓ After</summary>
+
+**Controller**
+
+```php linenums="1"
 $posts = Quartermaster::posts('post')
     ->status('publish')
     ->limit(9)
@@ -161,20 +168,21 @@ $posts = Quartermaster::posts('post')
     ->excludeIds($exclude_ids)
     ->get();
 ```
-{% endcode %}
 
 `whereTax()` treats `null` and empty terms as "no filter", and `excludeIds([])` is a no-op — so optional values pass straight through and the chain reads as the query it is. No `if` scaffolding, no empty-clause bugs.
-{% endtab %}
-{% endtabs %}
+
+</details>
 
 ### 3. A filterable archive
 
 URL-driven filtering — taxonomy facets, a numeric range, search — is where raw args sprawl fastest.
 
-{% tabs %}
-{% tab title="😩 Before" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>😩 Before</summary>
+
+**Controller**
+
+```php linenums="1"
 $args = [
     'post_type'      => 'route',
     'post_status'    => 'publish',
@@ -205,14 +213,17 @@ if ($search = get_query_var('search')) {
 
 $query = new WP_Query($args);
 ```
-{% endcode %}
 
 Every filter repeats the same ritual: read, check, sanitise, append. Each new facet grows the block, and it's easy to forget the sanitising step on just one of them.
-{% endtab %}
 
-{% tab title="⚓ After" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>⚓ After</summary>
+
+**Controller**
+
+```php linenums="1"
 use PressGang\Quartermaster\Bindings\Bind;
 
 $query = Quartermaster::posts('route')
@@ -226,15 +237,13 @@ $query = Quartermaster::posts('route')
     ->paged(12)
     ->wpQuery();
 ```
-{% endcode %}
 
 Each binding reads, validates, sanitises, and skips-when-empty in one declaration — and `explain()` logs every binding attempt, including why one was skipped. Adding a facet is one line.
-{% endtab %}
-{% endtabs %}
 
-{% hint style="success" %}
-Nothing was lost in translation: call `->toArgs()` on any of the "after" chains and you get back exactly the kind of array the "before" code built by hand. ⚓
-{% endhint %}
+</details>
+
+> [!TIP]
+> Nothing was lost in translation: call `->toArgs()` on any of the "after" chains and you get back exactly the kind of array the "before" code built by hand. ⚓
 
 ---
 
@@ -251,9 +260,8 @@ Quartermaster is intentionally light-touch. Steady hands on the wheel, predictab
 | 🌲 Timber-agnostic | Timber support is optional and runtime-guarded |
 | 🧭 Explicit over magic | Sharp WP edges are documented, not hidden |
 
-{% hint style="warning" %}
-**Non-goals** — Quartermaster deliberately does **not** aim to replace `WP_Query`, act as an ORM, hide WordPress limitations (e.g. tax/meta OR logic), or infer defaults. If WordPress requires a specific argument shape, Quartermaster expects you to be explicit. No fog, no siren songs. 🧜‍♀️
-{% endhint %}
+> [!WARNING]
+> **Non-goals** — Quartermaster deliberately does **not** aim to replace `WP_Query`, act as an ORM, hide WordPress limitations (e.g. tax/meta OR logic), or infer defaults. If WordPress requires a specific argument shape, Quartermaster expects you to be explicit. No fog, no siren songs. 🧜‍♀️
 
 ---
 
@@ -261,12 +269,14 @@ Quartermaster is intentionally light-touch. Steady hands on the wheel, predictab
 
 `posts('event')` is a convenience seed — it only sets `post_type` and does not infer any other query args.
 
-{% tabs %}
-{% tab title="🔧 Build args" %}
+<details open markdown="1">
+<summary>🔧 Build args</summary>
+
 Build an args array without executing the query:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 use PressGang\Quartermaster\Quartermaster;
 
 $args = Quartermaster::posts()
@@ -280,14 +290,17 @@ $args = Quartermaster::posts()
 // $args is a plain WP_Query-compatible array — use it however you like
 $query = new WP_Query($args);
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="📋 Get posts" %}
+</details>
+
+<details markdown="1">
+<summary>📋 Get posts</summary>
+
 Execute the query and get posts in one step:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $posts = Quartermaster::posts()
     ->postType('event')
     ->status('publish')
@@ -296,14 +309,17 @@ $posts = Quartermaster::posts()
 
 // $posts is an array of WP_Post objects
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="🔄 Full WP_Query" %}
+</details>
+
+<details markdown="1">
+<summary>🔄 Full WP_Query</summary>
+
 When you need the full `WP_Query` object (pagination metadata, found rows, loop state):
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $query = Quartermaster::posts()
     ->postType('event')
     ->status('publish')
@@ -314,32 +330,37 @@ $posts      = $query->posts;
 $total      = $query->found_posts;
 $totalPages = $query->max_num_pages;
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="🌲 Timber" %}
+</details>
+
+<details markdown="1">
+<summary>🌲 Timber</summary>
+
 Get Timber `PostQuery` objects directly — ideal for PressGang controllers:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $posts = Quartermaster::posts()
     ->postType('event')
     ->status('publish')
     ->paged(12)
     ->timber();
 ```
-{% endcode %}
 
-{% hint style="info" %}
-Timber is optional and runtime-guarded. If Timber is unavailable, Quartermaster throws a clear `RuntimeException` rather than hard-coupling Timber into core.
-{% endhint %}
-{% endtab %}
+> [!NOTE]
+> Timber is optional and runtime-guarded. If Timber is unavailable, Quartermaster throws a clear `RuntimeException` rather than hard-coupling Timber into core.
 
-{% tab title="🪝 Apply to existing query" %}
+</details>
+
+<details markdown="1">
+<summary>🪝 Apply to existing query</summary>
+
 Modify an existing `WP_Query` in a `pre_get_posts` hook — scalar args are set directly, clause arrays (`tax_query`, `meta_query`, `date_query`) are merged with existing clauses:
 
-{% code title="functions.php" lineNumbers="true" %}
-```php
+**functions.php**
+
+```php linenums="1"
 add_action('pre_get_posts', function (WP_Query $query): void {
     if (! $query->is_main_query() || is_admin()) {
         return;
@@ -351,13 +372,11 @@ add_action('pre_get_posts', function (WP_Query $query): void {
         ->applyTo($query);
 });
 ```
-{% endcode %}
 
-{% hint style="info" %}
-`applyTo()` is a terminal — it does not return the builder. Clause arrays from multiple hooks compose safely because clauses are merged, not overwritten.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
+> [!NOTE]
+> `applyTo()` is a terminal — it does not return the builder. Clause arrays from multiple hooks compose safely because clauses are merged, not overwritten.
+
+</details>
 
 ---
 
@@ -365,10 +384,12 @@ add_action('pre_get_posts', function (WP_Query $query): void {
 
 `applyTo()` lets you use the full Quartermaster API inside WordPress query hooks like `pre_get_posts`. Instead of creating a new query, it modifies an existing `WP_Query` in place.
 
-{% tabs %}
-{% tab title="Basic" %}
-{% code title="functions.php" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>Basic</summary>
+
+**functions.php**
+
+```php linenums="1"
 use PressGang\Quartermaster\Quartermaster;
 
 add_action('pre_get_posts', function (WP_Query $query): void {
@@ -382,14 +403,17 @@ add_action('pre_get_posts', function (WP_Query $query): void {
         ->applyTo($query);
 });
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Merging clauses" %}
+</details>
+
+<details markdown="1">
+<summary>Merging clauses</summary>
+
 Clause arrays (`tax_query`, `meta_query`, `date_query`) are **merged** with any clauses already on the query — they are never overwritten. This means multiple hooks can safely compose:
 
-{% code title="functions.php" lineNumbers="true" %}
-```php
+**functions.php**
+
+```php linenums="1"
 // Hook A: exclude hidden products
 add_action('pre_get_posts', function (WP_Query $query): void {
     if (! $query->is_main_query() || ! is_post_type_archive('product')) {
@@ -415,14 +439,17 @@ add_action('pre_get_posts', function (WP_Query $query): void {
 
 // Both tax_query and meta_query clauses are merged — not overwritten
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="With conditionals" %}
+</details>
+
+<details markdown="1">
+<summary>With conditionals</summary>
+
 Combine `when()` and `applyTo()` for conditional hook logic:
 
-{% code title="functions.php" lineNumbers="true" %}
-```php
+**functions.php**
+
+```php linenums="1"
 add_action('pre_get_posts', function (WP_Query $query): void {
     if (! $query->is_main_query() || ! is_post_type_archive('event')) {
         return;
@@ -440,17 +467,14 @@ add_action('pre_get_posts', function (WP_Query $query): void {
         ->applyTo($query);
 });
 ```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
 
-{% hint style="warning" %}
-`applyTo()` is a **void terminal** — it does not return the builder. If you need to inspect the args that were applied, hold a reference to the builder and call `explain()` separately.
-{% endhint %}
+</details>
 
-{% hint style="info" %}
-**Relation precedence:** when merging clause arrays, the existing query's relation takes precedence over the builder's. If the query already has `relation => OR` on its `meta_query`, `applyTo()` will not overwrite it with `AND`. This ensures earlier hooks aren't silently overridden.
-{% endhint %}
+> [!WARNING]
+> `applyTo()` is a **void terminal** — it does not return the builder. If you need to inspect the args that were applied, hold a reference to the builder and call `explain()` separately.
+
+> [!NOTE]
+> **Relation precedence:** when merging clause arrays, the existing query's relation takes precedence over the builder's. If the query already has `relation => OR` on its `meta_query`, `applyTo()` will not overwrite it with `AND`. This ensures earlier hooks aren't silently overridden.
 
 ---
 
@@ -458,10 +482,12 @@ add_action('pre_get_posts', function (WP_Query $query): void {
 
 Filter by ID, parent, author, and status — all with type-safe integer handling.
 
-{% tabs %}
-{% tab title="IDs" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>IDs</summary>
+
+**Controller**
+
+```php linenums="1"
 // Single post by ID
 $q = Quartermaster::posts()->whereId(42);
 
@@ -473,16 +499,18 @@ $q = Quartermaster::posts('post')
     ->excludeIds([$stickyPost->ID])
     ->status('publish');
 ```
-{% endcode %}
 
-{% hint style="info" %}
-All ID methods filter non-integer values automatically and skip silently if the resulting list is empty. No invalid args, no broken queries.
-{% endhint %}
-{% endtab %}
+> [!NOTE]
+> All ID methods filter non-integer values automatically and skip silently if the resulting list is empty. No invalid args, no broken queries.
 
-{% tab title="Parents" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Parents</summary>
+
+**Controller**
+
+```php linenums="1"
 // Direct children of a page
 $children = Quartermaster::posts('page')
     ->whereParent($parentPage->ID)
@@ -493,12 +521,15 @@ $children = Quartermaster::posts('page')
 $q = Quartermaster::posts('page')
     ->whereParentIn([10, 20, 30]);
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Authors" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Authors</summary>
+
+**Controller**
+
+```php linenums="1"
 // Posts by one author
 $q = Quartermaster::posts()->whereAuthor($userId);
 
@@ -510,9 +541,8 @@ $q = Quartermaster::posts()
     ->whereAuthorNotIn([$botUserId])
     ->status('publish');
 ```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
+
+</details>
 
 ---
 
@@ -520,10 +550,12 @@ $q = Quartermaster::posts()
 
 Build `meta_query` clauses fluently — from simple key/value checks to complex nested conditions.
 
-{% tabs %}
-{% tab title="Basic" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>Basic</summary>
+
+**Controller**
+
+```php linenums="1"
 // Exact match
 $q = Quartermaster::posts('event')
     ->whereMeta('featured', '1');
@@ -537,25 +569,31 @@ $q = Quartermaster::posts('event')
     ->whereMeta('featured', '1')
     ->whereMeta('capacity', 0, '>', 'NUMERIC');
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="OR conditions" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>OR conditions</summary>
+
+**Controller**
+
+```php linenums="1"
 // Posts matching ANY of these conditions
 $q = Quartermaster::posts('event')
     ->orWhereMeta('priority', 'high')
     ->orWhereMeta('featured', '1');
 ```
-{% endcode %}
 
 This sets `relation => OR` on the root meta query — matching posts where **either** condition is true.
-{% endtab %}
 
-{% tab title="Dates" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Dates</summary>
+
+**Controller**
+
+```php linenums="1"
 // Upcoming events (meta date >= today)
 $q = Quartermaster::posts('event')
     ->whereMetaDate('start', '>=')
@@ -570,16 +608,18 @@ $q = Quartermaster::posts('event')
 $q = Quartermaster::posts('event')
     ->whereMetaDate('start', '>=', '20250601');
 ```
-{% endcode %}
 
-{% hint style="info" %}
-When no value is provided, `whereMetaDate()` uses today's date via WordPress's timezone-aware `wp_date()`. The default format is `Ymd` (ACF convention).
-{% endhint %}
-{% endtab %}
+> [!NOTE]
+> When no value is provided, `whereMetaDate()` uses today's date via WordPress's timezone-aware `wp_date()`. The default format is `Ymd` (ACF convention).
 
-{% tab title="Existence" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Existence</summary>
+
+**Controller**
+
+```php linenums="1"
 // Posts that HAVE a video URL set
 $q = Quartermaster::posts('lesson')
     ->whereMetaExists('video_url');
@@ -592,36 +632,39 @@ $q = Quartermaster::posts('product')
 $q = Quartermaster::posts('event')
     ->whereMetaNot('cancelled', '1');
 ```
-{% endcode %}
 
-{% hint style="info" %}
-`whereMetaNot()` creates a smart nested OR sub-group: `(!= value OR NOT EXISTS)`. This catches posts where the key was never set — a common gotcha with raw `meta_query`.
-{% endhint %}
-{% endtab %}
+> [!NOTE]
+> `whereMetaNot()` creates a smart nested OR sub-group: `(!= value OR NOT EXISTS)`. This catches posts where the key was never set — a common gotcha with raw `meta_query`.
 
-{% tab title="Page template" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Page template</summary>
+
+**Controller**
+
+```php linenums="1"
 // Pages assigned to a given page template
 $q = Quartermaster::posts('page')
     ->status('publish')
     ->wherePageTemplate('page-templates/landing.php');
 ```
-{% endcode %}
 
-{% hint style="info" %}
-WordPress stores the selected template in the `_wp_page_template` meta key, so `wherePageTemplate()` is a shorthand for `whereMeta('_wp_page_template', $template)`. Pass the stored value: the template path relative to the theme, or the bare slug for file-less templates. Pages with no template selected store `default`.
-{% endhint %}
-{% endtab %}
+> [!NOTE]
+> WordPress stores the selected template in the `_wp_page_template` meta key, so `wherePageTemplate()` is a shorthand for `whereMeta('_wp_page_template', $template)`. Pass the stored value: the template path relative to the theme, or the bare slug for file-less templates. Pages with no template selected store `default`.
 
-{% tab title="ACF serialized" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>ACF serialized</summary>
+
+**Controller**
+
+```php linenums="1"
 // Match ACF relationship/checkbox fields stored as serialized arrays
 $q = Quartermaster::posts('team_member')
     ->whereMetaLikeAny('department_ids', ['15', '42', '99']);
 ```
-{% endcode %}
 
 Builds a nested OR group of `LIKE` clauses targeting ACF's serialization format. Each value is wrapped in double-quotes to match the stored representation.
 
@@ -630,15 +673,16 @@ of manually constructing a quoted `LIKE` value. Pass raw values: the helper adds
 the quotes. This targets serialized string IDs, not serialized integers or
 arbitrary substrings. An empty array adds no constraint, so keep an explicit
 guard when an empty selection must return no posts.
-{% endtab %}
-{% endtabs %}
+
+</details>
 
 ---
 
 ## 🏷️ Taxonomy Queries
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 // Posts in a specific category (by slug)
 $q = Quartermaster::posts('post')
     ->whereTax('category', 'news');
@@ -665,7 +709,6 @@ $q = Quartermaster::posts('post')
     ->whereTax('category', 'news')
     ->orWhereTax('category', 'events');
 ```
-{% endcode %}
 
 Multiple `whereTax()` calls combine as AND; the first `orWhereTax()` switches the relation to OR (mirroring `orWhereMeta()`).
 
@@ -673,14 +716,14 @@ Multiple `whereTax()` calls combine as AND; the first `orWhereTax()` switches th
 
 `whereTax()` treats `null` and empty terms as "no filter": the builder is simply left unchanged. So values that may or may not be present pass straight through:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 // $topic comes from a query var, an ACF field, a route param... or not at all.
 $q = Quartermaster::posts('post')
     ->whereTax('topic', $topic ?: null)
     ->whereTax('region', $region ?: null);
 ```
-{% endcode %}
 
 The `?: null` matters when the source hands you `false` (Twig often does) — `false` isn't a term, `null` is a no-op. `excludeIds([])` is likewise a no-op, so plucked ID lists can be passed unconditionally. Save `when()` for genuine conditional *logic*, not optional values.
 
@@ -688,8 +731,9 @@ The `?: null` matters when the source hands you `false` (Twig often does) — `f
 
 ## 📅 Date Queries
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 // Posts published after a date
 $q = Quartermaster::posts()
     ->whereDateAfter('2025-01-01');
@@ -707,16 +751,17 @@ $q = Quartermaster::posts()
 $q = Quartermaster::posts()
     ->whereDate(['year' => 2025, 'monthnum' => 6]);
 ```
-{% endcode %}
 
 ---
 
 ## 📄 Pagination and Performance
 
-{% tabs %}
-{% tab title="Pagination" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>Pagination</summary>
+
+**Controller**
+
+```php linenums="1"
 // Standard pagination — reads current page from query vars
 $q = Quartermaster::posts('event')
     ->status('publish')
@@ -734,17 +779,20 @@ $allEvents = Quartermaster::posts('event')
     ->all()
     ->get();
 ```
-{% endcode %}
 
 `all()` sets `posts_per_page=-1`, sets `nopaging=true` and removes `paged`.
 `limit(-1)` only changes `posts_per_page`. Prefer `all()` for intentionally
 unpaginated post queries; check pagination before changing an existing chain.
 This helper is not available on the terms builder.
-{% endtab %}
 
-{% tab title="Performance flags" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Performance flags</summary>
+
+**Controller**
+
+```php linenums="1"
 // Skip SQL_CALC_FOUND_ROWS when you don't need total count
 $q = Quartermaster::posts('post')
     ->noFoundRows()
@@ -766,39 +814,38 @@ $q = Quartermaster::posts('post')
     ->withMetaCache(false)   // Skip meta cache priming
     ->withTermCache(false);  // Skip term cache priming
 ```
-{% endcode %}
 
-{% hint style="info" %}
-Use `noFoundRows()` and `idsOnly()` when you don't need the full post objects or pagination counts. These can significantly reduce query overhead on high-traffic pages.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
+> [!NOTE]
+> Use `noFoundRows()` and `idsOnly()` when you don't need the full post objects or pagination counts. These can significantly reduce query overhead on high-traffic pages.
+
+</details>
 
 ### First match
 
 When you only need one post, `first()` returns it directly, or `null` when nothing matches. It runs on a copy of the builder with `posts_per_page = 1` and `no_found_rows = true`, and ignores any `paged` state, so the builder is left untouched.
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $landing = Quartermaster::posts('page')
     ->status('publish')
     ->wherePageTemplate('page-templates/landing.php')
     ->first();
 ```
-{% endcode %}
 
-{% hint style="info" %}
-Like `toArray()`, `first()` returns a `Timber\Post` when Timber is available and a `WP_Post` otherwise.
-{% endhint %}
+> [!NOTE]
+> Like `toArray()`, `first()` returns a `Timber\Post` when Timber is available and a `WP_Post` otherwise.
 
 ---
 
 ## ↕️ Ordering
 
-{% tabs %}
-{% tab title="Basic" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>Basic</summary>
+
+**Controller**
+
+```php linenums="1"
 // Order by date (descending is default)
 $q = Quartermaster::posts()->orderBy('date', 'DESC');
 
@@ -809,12 +856,15 @@ $q = Quartermaster::posts()->orderByAsc('title');
 // Order by menu order
 $q = Quartermaster::posts('page')->orderBy('menu_order', 'ASC');
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Meta ordering" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Meta ordering</summary>
+
+**Controller**
+
+```php linenums="1"
 // Order by meta value (string comparison)
 $q = Quartermaster::posts('event')
     ->orderByMeta('start', 'ASC');
@@ -827,22 +877,22 @@ $q = Quartermaster::posts('event')
 $q = Quartermaster::posts('product')
     ->orderByMetaNumericDesc('price');
 ```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
 
-{% hint style="info" %}
-Ordering direction is strict: only `ASC` and `DESC` are accepted. Invalid values are normalised to the method default and surfaced as a warning in `explain()`.
-{% endhint %}
+</details>
+
+> [!NOTE]
+> Ordering direction is strict: only `ASC` and `DESC` are accepted. Invalid values are normalised to the method default and surfaced as a warning in `explain()`.
 
 ---
 
 ## 🔍 Search
 
-{% tabs %}
-{% tab title="Basic search" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>Basic search</summary>
+
+**Controller**
+
+```php linenums="1"
 // Set the search term — sanitised with sanitize_text_field()
 $q = Quartermaster::posts('post')
     ->search(get_query_var('s'))
@@ -852,12 +902,15 @@ $q = Quartermaster::posts('post')
 // null/empty values are ignored — no `s` arg is set
 $q = Quartermaster::posts('post')->search(null);
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Relevanssi" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Relevanssi</summary>
+
+**Controller**
+
+```php linenums="1"
 // Set the search term and enable Relevanssi integration
 $q = Quartermaster::posts('post')
     ->relevanssi(get_query_var('s'))
@@ -867,13 +920,11 @@ $q = Quartermaster::posts('post')
 // Sets both `s` and `relevanssi = true` so the Relevanssi plugin intercepts the query.
 // Empty/null values are ignored — neither `s` nor `relevanssi` are set.
 ```
-{% endcode %}
 
-{% hint style="warning" %}
-`relevanssi()` requires the [Relevanssi](https://www.relevanssi.com/) plugin to be active. Without it, the `relevanssi` arg is ignored by WordPress and the query falls back to default search.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
+> [!WARNING]
+> `relevanssi()` requires the [Relevanssi](https://www.relevanssi.com/) plugin to be active. Without it, the `relevanssi` arg is ignored by WordPress and the query falls back to default search.
+
+</details>
 
 ---
 
@@ -881,33 +932,41 @@ $q = Quartermaster::posts('post')
 
 Quartermaster also provides a fluent builder for `WP_Term_Query` via `Quartermaster::terms()`.
 
-{% tabs %}
-{% tab title="Basic" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>Basic</summary>
+
+**Controller**
+
+```php linenums="1"
 $terms = Quartermaster::terms('category')
     ->hideEmpty()
     ->orderBy('name')
     ->limit(20)
     ->get();
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Scoped to a post" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Scoped to a post</summary>
+
+**Controller**
+
+```php linenums="1"
 // Terms attached to a specific post
 $tags = Quartermaster::terms('post_tag')
     ->objectIds($post->ID)
     ->get();
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Scoped to a post type" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Scoped to a post type</summary>
+
+**Controller**
+
+```php linenums="1"
 // Only categories actually used by published 'event' posts
 $categories = Quartermaster::terms('category')
     ->forPostType('event')
@@ -915,16 +974,18 @@ $categories = Quartermaster::terms('category')
     ->orderBy('name')
     ->get();
 ```
-{% endcode %}
 
-{% hint style="info" %}
-`forPostType()` bridges a gap in `WP_Term_Query` — WordPress doesn't natively support scoping terms by post type. Under the hood it queries published post IDs for the given type and passes them as `object_ids`.
-{% endhint %}
-{% endtab %}
+> [!NOTE]
+> `forPostType()` bridges a gap in `WP_Term_Query` — WordPress doesn't natively support scoping terms by post type. Under the hood it queries published post IDs for the given type and passes them as `object_ids`.
 
-{% tab title="Hierarchical" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Hierarchical</summary>
+
+**Controller**
+
+```php linenums="1"
 // All descendants of a parent term
 $children = Quartermaster::terms('category')
     ->childOf(5)
@@ -941,12 +1002,15 @@ $directChildren = Quartermaster::terms('category')
     ->parent(5)
     ->get();
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Find by slug/name" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Find by slug/name</summary>
+
+**Controller**
+
+```php linenums="1"
 // Find terms by slug
 $genres = Quartermaster::terms('genre')
     ->slug(['rock', 'jazz'])
@@ -963,12 +1027,15 @@ $ids = Quartermaster::terms('category')
     ->fields('ids')
     ->get();
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="🌲 Timber" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>🌲 Timber</summary>
+
+**Controller**
+
+```php linenums="1"
 $timberTerms = Quartermaster::terms('category')
     ->hideEmpty()
     ->orderBy('name')
@@ -976,7 +1043,6 @@ $timberTerms = Quartermaster::terms('category')
 
 // Returns array of Timber\Term objects
 ```
-{% endcode %}
 
 With the [term-filter fix](https://github.com/pressgang-wp/pressgang-quartermaster/pull/1)
 (commit `49d5787` or a descendant), the term `timber()` terminal fetches through
@@ -989,11 +1055,15 @@ Check the installed dependency revision before relying on this behaviour. Older
 versions query through Timber directly and may bypass a plugin's final term
 ordering filter. Avoid `Timber::get_terms([])` as a conversion shortcut: on
 Timber 2.5.1 an empty list is interpreted as a query.
-{% endtab %}
 
-{% tab title="Pagination" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Pagination</summary>
+
+**Controller**
+
+```php linenums="1"
 // Paginate terms manually
 $terms = Quartermaster::terms('category')
     ->page(2, 10)   // page 2, 10 per page
@@ -1005,9 +1075,8 @@ $terms = Quartermaster::terms('category')
     ->offset(20)
     ->get();
 ```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
+
+</details>
 
 ---
 
@@ -1015,9 +1084,8 @@ $terms = Quartermaster::terms('category')
 
 One of Quartermaster's most powerful features — bind URL query parameters directly to query clauses. Perfect for archive filtering, search pages, and faceted navigation.
 
-{% hint style="info" %}
-Nothing reads query vars unless you explicitly call `bindQueryVars()`. No smuggling, no hidden defaults.
-{% endhint %}
+> [!NOTE]
+> Nothing reads query vars unless you explicitly call `bindQueryVars()`. No smuggling, no hidden defaults.
 
 ```mermaid
 graph LR
@@ -1028,10 +1096,12 @@ graph LR
 
 Two styles are supported — both compile to the same binding map.
 
-{% tabs %}
-{% tab title="Map style (Bind::*)" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+<details open markdown="1">
+<summary>Map style (Bind::*)</summary>
+
+**Controller**
+
+```php linenums="1"
 use PressGang\Quartermaster\Bindings\Bind;
 use PressGang\Quartermaster\Quartermaster;
 
@@ -1045,12 +1115,15 @@ $q = Quartermaster::posts('route')->bindQueryVars([
     'search'         => Bind::search(),
 ]);
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Fluent style (Binder)" %}
-{% code title="Controller" lineNumbers="true" %}
-```php
+</details>
+
+<details markdown="1">
+<summary>Fluent style (Binder)</summary>
+
+**Controller**
+
+```php linenums="1"
 use PressGang\Quartermaster\Bindings\Binder;
 use PressGang\Quartermaster\Quartermaster;
 
@@ -1065,13 +1138,11 @@ $q = Quartermaster::posts('route')->bindQueryVars(function (Binder $b): void {
     $b->search('search');
 });
 ```
-{% endcode %}
 
-{% hint style="info" %}
-If no taxonomy is provided, Binder assumes the taxonomy name matches the query var key.
-{% endhint %}
-{% endtab %}
-{% endtabs %}
+> [!NOTE]
+> If no taxonomy is provided, Binder assumes the taxonomy name matches the query var key.
+
+</details>
 
 ### Available bindings
 
@@ -1084,9 +1155,8 @@ If no taxonomy is provided, Binder assumes the taxonomy name matches the query v
 | `Bind::search()` | Search query | Skips if empty; sanitised |
 | `Bind::relevanssi()` | Relevanssi-aware search (requires [Relevanssi](https://www.relevanssi.com/)) | Skips if empty; sanitised |
 
-{% hint style="success" %}
-Every binding attempt is logged in `explain()` output — including whether it was applied, skipped, and why. Bound values are redacted for safety; only type shapes are shown.
-{% endhint %}
+> [!TIP]
+> Every binding attempt is logged in `explain()` output — including whether it was applied, skipped, and why. Bound values are redacted for safety; only type shapes are shown.
 
 ---
 
@@ -1094,8 +1164,9 @@ Every binding attempt is logged in `explain()` output — including whether it w
 
 Filtering by a meta date (e.g. upcoming vs past events) is a very common WordPress pattern:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $isArchive = isset($_GET['archive']);
 
 $q = Quartermaster::posts()
@@ -1104,7 +1175,6 @@ $q = Quartermaster::posts()
     ->whereMetaDate('start', $isArchive ? '<' : '>=')
     ->orderByMeta('start', $isArchive ? 'DESC' : 'ASC');
 ```
-{% endcode %}
 
 This keeps intent explicit — `whereMetaDate(...)` adds a `meta_query` DATE clause while `orderByMeta(...)` controls ordering separately. No hidden assumptions. No barnacles. ⚓
 
@@ -1114,12 +1184,14 @@ This keeps intent explicit — `whereMetaDate(...)` adds a `meta_query` DATE cla
 
 `when()`, `unless()`, and `tap()` keep fluent chains readable without introducing magic or hidden state. None of them read globals or add defaults.
 
-{% tabs %}
-{% tab title="when()" %}
+<details open markdown="1">
+<summary>when()</summary>
+
 Runs a closure when the condition is true:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $q = Quartermaster::posts('event')
     ->when($isArchive, fn ($q) =>
         $q->whereMetaDate('start', '<')->orderByMeta('start', 'DESC')
@@ -1128,11 +1200,11 @@ $q = Quartermaster::posts('event')
         $q->whereMetaDate('start', '>=')->orderByMeta('start', 'ASC')
     );
 ```
-{% endcode %}
 
 Or with an else clause — cleaner when conditions are binary:
 
-{% code title="Controller" %}
+**Controller**
+
 ```php
 $q = Quartermaster::posts('event')
     ->when(
@@ -1141,27 +1213,33 @@ $q = Quartermaster::posts('event')
         fn ($q) => $q->orderBy('date', 'ASC'),
     );
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="unless()" %}
+</details>
+
+<details markdown="1">
+<summary>unless()</summary>
+
 Inverse of `when()` — `unless($x)` is `when(!$x)`:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $q = Quartermaster::posts('event')
     ->unless($isArchive, fn ($q) =>
         $q->whereMetaDate('start', '>=')->orderByMeta('start', 'ASC')
     );
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="tap()" %}
+</details>
+
+<details markdown="1">
+<summary>tap()</summary>
+
 Always runs a closure, for builder-level logic without breaking the chain:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $q = Quartermaster::posts('event')
     ->tap(function ($q) use ($debug) {
         if ($debug) {
@@ -1172,13 +1250,11 @@ $q = Quartermaster::posts('event')
     ->status('publish')
     ->paged(25);
 ```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
 
-{% hint style="info" %}
-All three are recorded in `explain()` for debuggability.
-{% endhint %}
+</details>
+
+> [!NOTE]
+> All three are recorded in `explain()` for debuggability.
 
 ---
 
@@ -1186,8 +1262,9 @@ All three are recorded in `explain()` for debuggability.
 
 Macros let you register project-specific fluent methods without bloating the core API. They are opt-in — use them for patterns that repeat across your project.
 
-{% code title="functions.php or Service Provider" lineNumbers="true" %}
-```php
+**functions.php or Service Provider**
+
+```php linenums="1"
 Quartermaster::macro('orderByMenuOrder', function (string $dir = 'ASC') {
     return $this->orderBy('menu_order', $dir);
 });
@@ -1202,11 +1279,9 @@ $posts = Quartermaster::posts('page')
     ->orderByMenuOrder()
     ->get();
 ```
-{% endcode %}
 
-{% hint style="warning" %}
-Macros should call existing Quartermaster methods — avoid mutating internal args directly. Macro invocations are recorded in `explain()` as `macro:<name>` for debuggability.
-{% endhint %}
+> [!WARNING]
+> Macros should call existing Quartermaster methods — avoid mutating internal args directly. Macro invocations are recorded in `explain()` as `macro:<name>` for debuggability.
 
 Both builders (`Quartermaster` and `TermsBuilder`) support macros independently. Use `flushMacros()` in tests to clean up.
 
@@ -1216,8 +1291,9 @@ Both builders (`Quartermaster` and `TermsBuilder`) support macros independently.
 
 When you need to set an arg that Quartermaster doesn't have a dedicated method for, use `tapArgs()` to manipulate the raw args array while preserving the fluent chain:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 $q = Quartermaster::posts('event')
     ->status('publish')
     ->tapArgs(fn (array $args) => array_merge($args, [
@@ -1225,21 +1301,21 @@ $q = Quartermaster::posts('event')
         'suppress_filters' => true,
     ]));
 ```
-{% endcode %}
 
-{% hint style="info" %}
-The callback receives the current args array and must return the full replacement array. `tapArgs()` is recorded in `explain()` for debuggability.
-{% endhint %}
+> [!NOTE]
+> The callback receives the current args array and must return the full replacement array. `tapArgs()` is recorded in `explain()` for debuggability.
 
 ---
 
 ## 🔍 Debugging and Introspection
 
-{% tabs %}
-{% tab title="toArgs()" %}
+<details open markdown="1">
+<summary>toArgs()</summary>
+
 Inspect the generated WordPress args array at any point in the chain:
 
-{% code title="Controller" %}
+**Controller**
+
 ```php
 $args = Quartermaster::posts()
     ->postType('event')
@@ -1253,13 +1329,16 @@ $args = Quartermaster::posts()
 //   'meta_query'  => [['key' => 'featured', 'value' => '1', 'compare' => '=']]
 // }
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="explain()" %}
+</details>
+
+<details markdown="1">
+<summary>explain()</summary>
+
 Inspect args **plus** the full call history, warnings, and binding log:
 
-{% code title="Controller" %}
+**Controller**
+
 ```php
 $info = Quartermaster::posts()
     ->postType('event')
@@ -1270,15 +1349,13 @@ $info = Quartermaster::posts()
 // $info['applied']  → [['name' => 'postType', 'params' => ['event']], ...]
 // $info['warnings'] → ['Using orderby=meta_value without meta_key will produce unreliable ordering.']
 ```
-{% endcode %}
 
 When `bindQueryVars()` has been used, `explain()` also includes a `bindings` array showing each binding attempt — whether it was applied, skipped (and why), with values safely redacted.
-{% endtab %}
-{% endtabs %}
 
-{% hint style="success" %}
-`explain()` is perfect for code reviews, debugging, and making sure your queries do exactly what you intend. Think of it as the ship's manifest — every item accounted for. 🧭
-{% endhint %}
+</details>
+
+> [!TIP]
+> `explain()` is perfect for code reviews, debugging, and making sure your queries do exactly what you intend. Think of it as the ship's manifest — every item accounted for. 🧭
 
 ### Smart warnings
 
@@ -1294,7 +1371,7 @@ Quartermaster automatically detects common gotchas:
 
 ## 📖 Method Reference
 
-<details>
+<details markdown="1">
 <summary><strong>🚢 Bootstrap</strong></summary>
 
 | Method | Description |
@@ -1305,7 +1382,7 @@ Quartermaster automatically detects common gotchas:
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>📌 Post Constraints</strong></summary>
 
 | Method | Sets |
@@ -1323,7 +1400,7 @@ Quartermaster automatically detects common gotchas:
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🔎 Meta Queries</strong></summary>
 
 | Method | Description |
@@ -1339,7 +1416,7 @@ Quartermaster automatically detects common gotchas:
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🏷️ Taxonomy Queries</strong></summary>
 
 | Method | Description |
@@ -1351,7 +1428,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>📅 Date Queries</strong></summary>
 
 | Method | Description |
@@ -1362,7 +1439,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>↕️ Ordering</strong></summary>
 
 | Method | Description |
@@ -1376,7 +1453,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🔍 Search</strong></summary>
 
 | Method | Description |
@@ -1386,7 +1463,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>📄 Pagination and Performance</strong></summary>
 
 | Method | Description |
@@ -1402,7 +1479,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🔀 Conditionals and Hooks</strong></summary>
 
 | Method | Description |
@@ -1414,7 +1491,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🔌 Macros</strong></summary>
 
 | Method | Description |
@@ -1425,7 +1502,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🔗 Query-Var Binding</strong></summary>
 
 | Method | Description |
@@ -1440,7 +1517,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🔍 Introspection</strong></summary>
 
 | Method | Returns |
@@ -1450,7 +1527,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🏁 Terminals</strong></summary>
 
 | Method | Returns |
@@ -1464,7 +1541,7 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 </details>
 
-<details>
+<details markdown="1">
 <summary><strong>🏷️ Terms Builder</strong></summary>
 
 | Method | Description |
@@ -1501,7 +1578,6 @@ Field defaults to `slug`. Operator defaults to `IN`. Multiple `whereTax()` calls
 
 Smooth seas and predictable queries. Happy sailing. ⚓🚢
 
-
 ## Alternative serialized relationship fields
 
 ```php
@@ -1521,7 +1597,6 @@ When migrating search queries, compare empty searches as well as populated ones.
 `relevanssi('')` leaves arguments unchanged: it does not enable Relevanssi or set
 `s`. Preserve explicit empty-search seed arguments if the plugin changes results
 or ordering for that state. `paged(paged: $page)` also sets the WordPress page size.
-
 
 ## Explicit empty input
 
@@ -1547,7 +1622,6 @@ the need for raw arrays for required empty relationships. Optional filters retai
 their existing skip-empty behaviour when the flag is omitted. No plugin is
 installed or index managed by these helpers.
 
-
 ## Fluent term metadata ordering
 
 ```php
@@ -1564,7 +1638,6 @@ intact, and the normal WordPress-backed terminal preserves final term filters.
 WordPress excludes terms without the selected metadata key; verify membership
 when replacing an in-memory sort. Invalid directions use the existing ASC
 fallback and warning.
-
 
 ### Search binding defaults and input handling
 

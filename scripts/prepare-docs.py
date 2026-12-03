@@ -13,10 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "docs"
 BUILD = ROOT / "build"
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-DIRECTIVE = re.compile(r"^{% (\w+)(.*?) %}$")
 LINK = re.compile(r"(\]\()([A-Za-z0-9_-]+\.md)(?=[#)])")
 NAV_LINK = re.compile(r"^(\s*)\* \[(.+)\]\(([A-Z-]+\.md)\)$")
-HINT_TYPES = {"info": "info", "success": "tip", "warning": "warning", "danger": "danger"}
 
 
 def navigation(paths):
@@ -60,59 +58,32 @@ def navigation(paths):
     return sidebar
 
 
-def convert_markdown(source, destination, paths):
-    """Render publishing directives while preserving fenced code verbatim."""
+def rewrite_links(source, destination, paths):
+    """Resolve staged page paths while leaving fenced examples intact."""
     output = []
-    indent = 0
     fence = None
-    code_title = ""
+    directory = posixpath.dirname(destination) or "."
+
     def relative_link(match):
         original = match[2]
         target = paths.get(original, original.lower())
-        return match[1] + posixpath.relpath(target, posixpath.dirname(destination) or ".")
+        return match[1] + posixpath.relpath(target, directory)
 
     for line in source.splitlines():
-        match = FENCE.match(line)
-        if fence:
-            output.append(" " * indent + line)
-            if match and match[1].startswith(fence) and not match[2].strip():
+        mark = FENCE.match(line)
+        if mark:
+            if fence is None:
+                fence = mark[1]
+            elif mark[1].startswith(fence) and not mark[2].strip():
                 fence = None
-            continue
-        if match:
-            fence = match[1]
-            output.append(" " * indent + line + code_title)
-            code_title = ""
-            continue
-
-        directive = DIRECTIVE.fullmatch(line)
-        if directive:
-            tag, attributes = directive.groups()
-            if tag in {"hint", "tab", "code"}:
-                value = re.search(r'="([^"]+)"', attributes)[1]
-                if tag == "code":
-                    code_title = f" title={json.dumps(value, ensure_ascii=False)}"
-                    if 'lineNumbers="true"' in attributes:
-                        code_title += ' linenums="1"'
-                    continue
-                marker = '=== ' + json.dumps(value, ensure_ascii=False) if tag == "tab" else (
-                    f'!!! {HINT_TYPES[value]} ""'
-                )
-                output.extend(["", " " * indent + marker, ""])
-                indent += 4
-                continue
-            if tag in {"endhint", "endtab"}:
-                indent -= 4
-            if tag in {"tabs", "endtabs", "stepper", "endstepper", "step", "endstep", "endcode",
-                       "endhint", "endtab"}:
-                output.append("")
-                continue
-            raise ValueError(f"{destination}: unrecognised publishing directive {line}")
-
-        line = LINK.sub(relative_link, line)
-        output.append(" " * indent + line if line else "")
-    if fence or indent or code_title:
-        raise ValueError(f"{destination}: unclosed fence or publishing directive")
-    return "\n".join(output).rstrip() + "\n"
+            output.append(line)
+        elif fence:
+            output.append(line)
+        else:
+            output.append(LINK.sub(relative_link, line))
+    if fence:
+        raise ValueError(f"{destination}: unclosed code fence")
+    return "\n".join(output) + "\n"
 
 
 def main():
@@ -132,7 +103,7 @@ def main():
             destination = paths.get(page.name, page.name.lower())
             target = staging / destination
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(convert_markdown(page.read_text(), destination, paths))
+            target.write_text(rewrite_links(page.read_text(), destination, paths))
 
         source = BUILD / "docs-source"
         if source.exists():

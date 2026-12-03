@@ -120,12 +120,11 @@ used for **discovery**. `baseUrl` is that installation's public origin.
 `references` and `candidates` name the environments to compare. The production
 and selected candidate origins must differ.
 
-{% hint style="info" %}
-Already have a config? Skip `init` and inspect or edit it. The command refuses to
-overwrite an existing config or shadow one in a parent directory. Leaving the
-production prompt blank creates attached-only configuration; add the `regression`
-section later if you want comparisons.
-{% endhint %}
+> [!NOTE]
+> Already have a config? Skip `init` and inspect or edit it. The command refuses to
+> overwrite an existing config or shadow one in a parent directory. Leaving the
+> production prompt blank creates attached-only configuration; add the `regression`
+> section later if you want comparisons.
 
 For scripted setup, supply the values as flags:
 
@@ -210,11 +209,10 @@ npx shakedown clean --dry-run   # list what would go, remove nothing
 that is still writing its report. The Trial Report, matrix, Playwright reports and
 visual baselines are untouched: those are replaced on each run or are the project's own.
 
-{% hint style="info" %}
-The Regression Report is separate from the ordinary Trial Report and Playwright
-HTML report. `npx playwright show-report` does not open it. There is no dedicated
-Shakedown report-opening command yet; open the printed HTML file directly.
-{% endhint %}
+> [!NOTE]
+> The Regression Report is separate from the ordinary Trial Report and Playwright
+> HTML report. `npx playwright show-report` does not open it. There is no dedicated
+> Shakedown report-opening command yet; open the printed HTML file directly.
 
 Work through the report in this order:
 

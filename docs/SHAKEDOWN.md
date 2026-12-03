@@ -8,9 +8,8 @@ description: >-
 
 A shakedown cruise is the sea trial of a new vessel: take her out, push every system, find what rattles before the passengers board. Shakedown does the same for your theme — and because PressGang themes declare their post types, taxonomies, templates and menus in `config/`, it can **derive the whole test suite from the site itself**. You write nothing to get started.
 
-{% hint style="success" %}
-**Start in the project you want to test.** Install Shakedown there, run `npx shakedown init`, then choose an attached, sandbox or regression run. Shakedown derives representative routes from your site; you do not maintain a separate generic URL list.
-{% endhint %}
+> [!TIP]
+> **Start in the project you want to test.** Install Shakedown there, run `npx shakedown init`, then choose an attached, sandbox or regression run. Shakedown derives representative routes from your site; you do not maintain a separate generic URL list.
 
 ## 🧰 Commands at a glance
 
@@ -198,7 +197,8 @@ A reference doesn't have to be another copy of the site. It can be a folder (a
 static pattern library, a design prototype) whose URLs differ from the theme's,
 paired page by page with a route map:
 
-{% code title="shakedown.config.json" %}
+**shakedown.config.json**
+
 ```json
 {
   "regression": {
@@ -216,7 +216,6 @@ paired page by page with a route map:
   }
 }
 ```
-{% endcode %}
 
 ```sh
 npx shakedown regression --against=design
@@ -245,11 +244,11 @@ in `extensions`, by path or package name. API version 1 has two optional hooks.
 derived from naming conventions. `injections` contributes team defaults for the
 [injection policy](#injections-dev-tooling-and-the-sites-third-parties).
 
-{% code title="shakedown.config.json" %}
+**shakedown.config.json**
+
 ```json
 { "extensions": ["bteam-shakedown"] }
 ```
-{% endcode %}
 
 Unknown API versions, keys or malformed results fail the run, a contributed
 reference can't replace a configured one, and the CLI prints what each extension
@@ -259,19 +258,19 @@ template or slug. See the Shakedown repository's `docs/REGRESSION.md` for the AP
 
 ## ⚡ Attached tests
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 npx shakedown
 ```
-{% endcode %}
 
 This uses your configured local site, or automatic discovery when no config is needed. The ordinary passes include visual baseline checks, so missing baselines can fail even when the page renders correctly. Want to inspect the derived routes first?
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 npx shakedown matrix
 ```
-{% endcode %}
 
 ```
 ⚓ 54 routes for https://mysite.test (via capstan)
@@ -307,19 +306,18 @@ Feeds are checked by pass 00 only: a full-page screenshot or an axe audit of XML
 
 When something fails you get the exact URL, what was expected, and a Playwright trace to replay step-by-step. `npx shakedown ui` gives you watch mode while you fix it; `npx playwright show-report` browses the last run.
 
-{% hint style="info" %}
-Real story: on its very first outing, the two commands above found a site-breaking Twig fatal across an entire section of an unlaunched site — within ninety seconds of `npm install`. That's the pitch.
-{% endhint %}
+> [!NOTE]
+> Real story: on its very first outing, the two commands above found a site-breaking Twig fatal across an entire section of an unlaunched site — within ninety seconds of `npm install`. That's the pitch.
 
 ## 🏝️ The sandbox
 
 Attached mode tests your site *as it is* — real content, full plugin stack, strictly **read-only**. The sandbox answers a different question: *is my theme correct?*
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 npx shakedown sandbox
 ```
-{% endcode %}
 
 This assembles a **throwaway WordPress** in a temp directory: your code symlinked read-only, its own fresh SQLite database, its own uploads — think Laravel's in-memory test database, for WordPress. Its install defaults (Hello world!, Sample Page, the seeded comment) are cleared first, so only seeded fixtures exist and no version-dependent default content leaks into feeds, archives, or menus. It then seeds in three layers, convention-first:
 
@@ -338,9 +336,8 @@ Then it runs all passes and vaporises.
 127 passed (18s)
 ```
 
-{% hint style="warning" %}
-**Your database is never touched.** Attached mode only ever GETs pages. Seeding happens exclusively in the sandbox, and every boot runs an isolation check that *proves* the served WordPress lives in the temp directory before any test traffic flows — if it can't prove it, it refuses to run.
-{% endhint %}
+> [!WARNING]
+> **Your database is never touched.** Attached mode only ever GETs pages. Seeding happens exclusively in the sandbox, and every boot runs an isolation check that *proves* the served WordPress lives in the temp directory before any test traffic flows — if it can't prove it, it refuses to run.
 
 Plugins are **allowlisted** in the sandbox (default: none — ACF loads via mu-plugins). The sandbox tests your theme, not your plugin stack; a run that passes in the sandbox but fails attached tells you a plugin is the culprit.
 
@@ -348,17 +345,16 @@ Plugins are **allowlisted** in the sandbox (default: none — ACF loads via mu-p
 
 Once your passes are green, mint the screenshots:
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 npx shakedown sandbox --update-snapshots
 ```
-{% endcode %}
 
 Baselines land in your theme at `tests/__screenshots__/` (per-platform), one per route and viewport — **commit them**. Because fixtures are seeded deterministically and dates are pinned, snapshots are byte-stable across runs: a future diff means the *theme* changed, not the content.
 
-{% hint style="info" %}
-**Baselines are only ever written on purpose.** A route with no baseline *fails* rather than quietly acquiring one, and `--update-snapshots` is refused outside sandbox mode. A baseline captured from your live site records whatever was published that day — and because singles are sampled newest-first, the very pages it captured drift as you edit. Deterministic fixtures are what make a snapshot mean something, so baselines come from the sandbox or not at all.
-{% endhint %}
+> [!NOTE]
+> **Baselines are only ever written on purpose.** A route with no baseline *fails* rather than quietly acquiring one, and `--update-snapshots` is refused outside sandbox mode. A baseline captured from your live site records whatever was published that day — and because singles are sampled newest-first, the very pages it captured drift as you edit. Deterministic fixtures are what make a snapshot mean something, so baselines come from the sandbox or not at all.
 
 Everything a baseline rests on is pinned to an exact version: the WordPress core it was rendered against, the Muster revision that generated the fixtures, and the SQLite drop-in underneath (verified by checksum on download). Otherwise an upstream release could rebreak every baseline you own on its release day, with no change on your side.
 
@@ -367,7 +363,8 @@ Everything a baseline rests on is pinned to an exact version: the WordPress core
 The `visual` block controls how pass 03 compares. The default is one desktop
 viewport (1280×900), `<time>` and `<iframe>` masked and `maxDiffPixelRatio: 0.001`:
 
-{% code title="shakedown.config.json" %}
+**shakedown.config.json**
+
 ```json
 {
   "visual": {
@@ -380,7 +377,6 @@ viewport (1280×900), `<time>` and `<iframe>` masked and `maxDiffPixelRatio: 0.0
   }
 }
 ```
-{% endcode %}
 
 * `viewports` — preset names (`desktop`, `tablet`, `mobile`, as in regression) or `{name, width, height}` objects. Pick sizes either side of your CSS breakpoints.
 * `mask` — selectors painted over on every route. Use it for genuinely dynamic regions, not to hide a diff.
@@ -422,7 +418,8 @@ and [all regression settings](SHAKEDOWN-REGRESSION.md#other-settings-and-limits)
 Merge optional settings into the config created by `init`; keep its site and
 regression settings. For example, these settings control search and sandbox fixtures:
 
-{% code title="shakedown.config.json" %}
+**shakedown.config.json**
+
 ```json
 {
   "searchTerm": "research",
@@ -434,7 +431,6 @@ regression settings. For example, these settings control search and sandbox fixt
   }
 }
 ```
-{% endcode %}
 
 * `searchTerm` — a word that actually appears in your content, for the search probe.
 * `sandbox.plugins` — plugins the sandbox should activate (forms plugins, mostly).
@@ -459,7 +455,8 @@ accessibility findings, and blocked loads don't count as broken requests.
 The site's own third parties are a different matter: you chose them, and in
 production their accessibility is yours. They're tested unless you say otherwise:
 
-{% code title="shakedown.config.json" %}
+**shakedown.config.json**
+
 ```json
 {
   "injections": {
@@ -469,7 +466,6 @@ production their accessibility is yours. They're tested unless you say otherwise
   }
 }
 ```
-{% endcode %}
 
 * `presets` — `consent` (OneTrust, Cookiebot, CookieYes, Civic, Usercentrics, the
   Complianz and Cookie Notice plugins, …), `analytics` (GTM, GA, Hotjar, Clarity,
@@ -484,18 +480,18 @@ Nothing is clicked or accepted: dismissing a banner sets cookies, and runs are
 read-only. An extension's `injections` hook can add team defaults, which add to a
 project's policy but can't narrow it.
 
-{% hint style="warning" %}
-**Hidden is disclosed.** The CLI prints the policy, and both reports list what was
-blocked (per vendor) and what was hidden and not tested. Choosing `overlays` adds a
-warning: overlays rewrite the page, so results without them describe the site as
-built.
-{% endhint %}
+> [!WARNING]
+> **Hidden is disclosed.** The CLI prints the policy, and both reports list what was
+> blocked (per vendor) and what was hidden and not tested. Choosing `overlays` adds a
+> warning: overlays rewrite the page, so results without them describe the site as
+> built.
 
 ### 🔇 Suppressing what isn't yours
 
 The passes are strict on purpose: zero console errors, zero PHP notices, no serious axe violations. On a real site some of that noise belongs to somebody else — a tag manager logging to the console, a deprecation raised inside ACF on a newer PHP, a contrast rule your palette loses deliberately. An `ignore` block records what's already been judged, so you never have to choose between the noise and switching a whole pass off:
 
-{% code title="shakedown.config.json" %}
+**shakedown.config.json**
+
 ```json
 {
   "ignore": {
@@ -509,7 +505,6 @@ The passes are strict on purpose: zero console errors, zero PHP notices, no seri
   }
 }
 ```
-{% endcode %}
 
 Patterns are plain **substrings**, case-sensitive — not regex, not globs. Paste the text out of a failure message and it's the pattern that silences it. `a11yRules` is the exception: exact axe rule IDs, handed to axe's own `disableRules()`.
 
@@ -519,15 +514,15 @@ Patterns are plain **substrings**, case-sensitive — not regex, not globs. Past
 
 `errorSignatures` covers the awkward case where a page's *content* legitimately reads "Warning: " — a health site's article about risk, say. It matches `<signature> on <url>`, so naming the URL suppresses the body scan for that one page rather than disabling it everywhere.
 
-{% hint style="warning" %}
-**Nothing is suppressed quietly.** Every active pattern is printed when the matrix is derived, ignored routes are counted, and the Trial Report ends with a *Suppressed by configuration* table — so a clean run can be read for what it is. A mistyped key (`consoleError`, singular) is an error rather than a silent no-op that suppresses nothing while looking like it works.
-{% endhint %}
+> [!WARNING]
+> **Nothing is suppressed quietly.** Every active pattern is printed when the matrix is derived, ignored routes are counted, and the Trial Report ends with a *Suppressed by configuration* table — so a clean run can be read for what it is. A mistyped key (`consoleError`, singular) is an error rather than a silent no-op that suppresses nothing while looking like it works.
 
 ## 🤖 CI
 
 One caller workflow gives every push the full sandbox suite — no MySQL, no Docker, no database dump. WordPress core is downloaded bare and your theme's own `composer.json` provisions the parent and plugins:
 
-{% code title=".github/workflows/shakedown.yml" %}
+**.github/workflows/shakedown.yml**
+
 ```yaml
 name: Shakedown
 on: [push, pull_request]
@@ -537,7 +532,6 @@ jobs:
     secrets:
       COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}   # ACF Pro credentials
 ```
-{% endcode %}
 
 The Trial Report and route matrix upload as artifacts on every run. Suits
 theme-shaped repos (the repo *is* the theme).
@@ -572,6 +566,5 @@ The sandbox also counts **PHP notices, warnings and deprecations on every reques
 * **WooCommerce / WPML / multisite** — attached mode only for now; their schemas need the MySQL lane (on the roadmap).
 * **State fixtures skipped** — Muster wasn't found; install it in the theme via Composer, or point `sandbox.musterPath` at a checkout.
 
-{% hint style="info" %}
-Shakedown is in active development (beta). Commands and config are stable in shape but may still grow — pin a tag once releases are cut, and expect the odd sharp edge to have a friendly error message.
-{% endhint %}
+> [!NOTE]
+> Shakedown is in active development (beta). Commands and config are stable in shape but may still grow — pin a tag once releases are cut, and expect the odd sharp edge to have a friendly error message.

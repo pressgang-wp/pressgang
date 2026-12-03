@@ -1,15 +1,15 @@
 <img src="https://github.com/pressgang-wp/pressgang/blob/master/img/pressgang-banner.png" alt="PressGang">
 
-# Hijacking Your WordPress Development Workflow
+# PressGang
 
 [![Latest Stable Version](https://poser.pugx.org/pressgang-wp/pressgang/v/stable)](https://packagist.org/packages/pressgang-wp/pressgang)
 [![Build Status](https://github.com/pressgang-wp/pressgang/actions/workflows/php-compatibility.yml/badge.svg)](https://github.com/pressgang-wp/pressgang/actions/workflows/php-compatibility.yml)
 [![Total Downloads](https://poser.pugx.org/pressgang-wp/pressgang/downloads)](https://packagist.org/packages/pressgang-wp/pressgang)
 [![License](https://poser.pugx.org/pressgang-wp/pressgang/license)](https://packagist.org/packages/pressgang-wp/pressgang)
 
-**Ahoy there! Modernize your WordPress development and ship your WordPress themes faster than ever. PressGang anchors your workflow in modern development practices. Build cleaner, faster, smarter themes and navigate your development course to calmer seas.**
+**A WordPress parent theme framework for building child themes with Timber, Twig, and Composer.**
 
-📖 **[Read the full documentation at docs.pressgang.dev](https://docs.pressgang.dev/)**
+[Get started](#-getting-started) · [Browse the docs on GitHub](docs/) · [Read the hosted docs](https://docs.pressgang.dev/)
 
 ## Overview
 
@@ -90,7 +90,7 @@ Timber Twig environment options (including compilation cache) are configured thr
 
 ### 🧱 Blocks & Snippets
 
-Gutenberg blocks are declared in `config/blocks.php` and live under `blocks/<block-name>/` with a `block.json` and Twig template. Snippets are reusable view partials registered via `config/snippets.php` — self-contained, explicitly parameterised UI components.
+Gutenberg blocks are declared in `config/blocks.php` and live under `blocks/<block-name>/` with a `block.json` and Twig template. Snippets are self-contained, hook-based behaviours registered via `config/snippets.php`.
 
 ## 📋 Requirements
 
@@ -143,12 +143,11 @@ composer phpstan          # run static analysis (PHPStan, level 8)
 composer check            # local convenience: test:compat + phpstan
 ```
 
-Tests use PHPUnit + BrainMonkey — no WordPress installation required. See the [Testing docs](https://docs.pressgang.dev/testing/) for details on writing new tests and running static analysis.
+Tests use PHPUnit and BrainMonkey. See the [testing guide](docs/TESTING.md) for details on writing tests and running static analysis.
 
 ## 📖 Documentation
 
-The documentation source and sidebar live in [`docs/`](docs/SUMMARY.md).
-To preview the GitHub Pages build locally after activating a Python virtual environment:
+The guides use GitHub-flavored Markdown so the same files render here and on the hosted site. To preview the site locally, activate a Python virtual environment and run:
 
 ```bash
 python -m pip install -r requirements-docs.txt
@@ -156,8 +155,6 @@ python scripts/prepare-docs.py
 zensical build --config-file build/zensical.toml --clean --strict
 zensical serve --config-file build/zensical.toml
 ```
-
-Uncover the buried treasure at: **[docs.pressgang.dev](https://docs.pressgang.dev/)**
 
 ## 📄 License
 

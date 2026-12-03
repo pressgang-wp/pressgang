@@ -11,7 +11,8 @@ Twig extensions are classes listed in `config/twig-extensions.php` and wired up 
 
 ### Attributes
 
-{% code title="src/TwigExtensions/SocialExtension.php" %}
+**src/TwigExtensions/SocialExtension.php**
+
 ```php
 namespace MyTheme\TwigExtensions;
 
@@ -35,13 +36,13 @@ class SocialExtension {
     }
 }
 ```
-{% endcode %}
 
 These are Twig's own attributes (Twig 3.21+, which PressGang requires), so every option Twig documents — `needsEnvironment`, `needsContext`, `isSafe` and the rest — is available as a named argument. The class must have a constructor that takes no arguments.
 
 ### The Interface
 
-{% code title="src/TwigExtensions/TwigExtensionManagerInterface.php" %}
+**src/TwigExtensions/TwigExtensionManagerInterface.php**
+
 ```php
 namespace PressGang\TwigExtensions;
 
@@ -53,7 +54,6 @@ interface TwigExtensionManagerInterface {
     public function add_twig_globals(Environment $twig): void;
 }
 ```
-{% endcode %}
 
 Each method receives the Twig `Environment` and can register any number of functions, filters, or globals.
 
@@ -81,7 +81,8 @@ Registers general-purpose functions and globals:
 
 * `THEMENAME` — the text domain constant, for use in translation calls.
 
-{% code title="views/search-form.twig" %}
+**views/search-form.twig**
+
 ```twig
 <form action="/">
     <input type="search" value="{{ get_search_query() }}">
@@ -89,7 +90,6 @@ Registers general-purpose functions and globals:
 
 <p>{{ __('Welcome aboard!', THEMENAME) }}</p>
 ```
-{% endcode %}
 
 ### MetaDescriptionExtensionManager
 
@@ -97,11 +97,11 @@ Registers general-purpose functions and globals:
 
 * `meta_description()` — generates an SEO-friendly meta description for the current page, via the `MetaDescriptionService`.
 
-{% code title="views/layouts/base.twig" %}
+**views/layouts/base.twig**
+
 ```twig
 <meta name="description" content="{{ meta_description() }}">
 ```
-{% endcode %}
 
 See [SEO](SEO.md) for details on the meta description fallback chain.
 
@@ -114,13 +114,13 @@ Only active on single post pages. Requires the post to be mapped to `PressGang\P
 * `get_latest_posts(count)` — fetches the latest posts (excluding the current one).
 * `get_related_posts(count)` — fetches posts related to the current one by shared taxonomy terms.
 
-{% code title="views/partials/related-posts.twig" %}
+**views/partials/related-posts.twig**
+
 ```twig
 {% for post in get_related_posts(3) %}
     <a href="{{ post.link }}">{{ post.title }}</a>
 {% endfor %}
 ```
-{% endcode %}
 
 ### WidgetExtensionManager
 
@@ -134,12 +134,11 @@ Registers WooCommerce-specific Twig functions when WooCommerce is active.
 
 For functions, filters and tests that are methods of your class, the [attribute form](#attributes) above is shorter. The steps below use the interface, which you need for globals and closures; registration in config and use in Twig are the same for both.
 
-{% stepper %}
-{% step %}
 #### Create the class
 
-{% code title="src/TwigExtensions/SocialExtensionManager.php" lineNumbers="true" %}
-```php
+**src/TwigExtensions/SocialExtensionManager.php**
+
+```php linenums="1"
 namespace MyTheme\TwigExtensions;
 
 use PressGang\TwigExtensions\HasNoFilters;
@@ -164,15 +163,13 @@ class SocialExtensionManager implements TwigExtensionManagerInterface {
     }
 }
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 #### Register in config
 
 Add to your child theme's `config/twig-extensions.php`:
 
-{% code title="config/twig-extensions.php" %}
+**config/twig-extensions.php**
+
 ```php
 return [
     \PressGang\TwigExtensions\GeneralExtensionManager::class,
@@ -182,25 +179,19 @@ return [
     \MyTheme\TwigExtensions\SocialExtensionManager::class,
 ];
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 #### Use in Twig
 
-{% code title="views/partials/share-buttons.twig" %}
+**views/partials/share-buttons.twig**
+
 ```twig
 <a href="{{ share_url('twitter', post.link) }}">Share on Twitter</a>
 ```
-{% endcode %}
-{% endstep %}
-{% endstepper %}
 
 ## Rules for Twig Functions
 
-{% hint style="danger" %}
-Twig is for presentation only. Keep your Twig functions pure and side-effect free!
-{% endhint %}
+> [!CAUTION]
+> Twig is for presentation only. Keep your Twig functions pure and side-effect free!
 
 * **No database queries** — if you need data, provide it via a controller or context manager.
 * **No writes** — no `update_option()`, `wp_insert_post()`, or similar.
@@ -208,6 +199,5 @@ Twig is for presentation only. Keep your Twig functions pure and side-effect fre
 * **Deterministic** — same inputs should always produce the same outputs.
 * **Pure** — no side effects, no mutation of global state.
 
-{% hint style="info" %}
-The one documented exception is `WooCommerceExtensionManager::timber_set_product()`, which sets `global $product` as required by WooCommerce's template system.
-{% endhint %}
+> [!NOTE]
+> The one documented exception is `WooCommerceExtensionManager::timber_set_product()`, which sets `global $product` as required by WooCommerce's template system.

@@ -39,9 +39,8 @@ without introducing Models or an ORM.
 
 The [SQLite Database Integration plugin](https://wordpress.org/plugins/sqlite-database-integration/) (the WordPress Performance team's own project, with a real MySQL-parser driver since 2025) lets a genuine PHP WordPress run with a single database *file* — no MySQL server, no Docker, nothing shared. The sandbox symlinks your **code** read-only and owns its **state** (config, uploads, database) in a temp dir: Laravel's in-memory test database, translated to WordPress. Isolation isn't assumed — every boot queries a witness endpoint and refuses to test unless `ABSPATH`, the content dir, and the database all resolve inside the temp directory.
 
-{% hint style="warning" %}
-**Hard-won:** PHP resolves `__DIR__` through symlinks, so entry PHP files are *copied* rather than symlinked — a symlinked `wp-load.php` would silently load the real site's config instead of the sandbox's.
-{% endhint %}
+> [!WARNING]
+> **Hard-won:** PHP resolves `__DIR__` through symlinks, so entry PHP files are *copied* rather than symlinked — a symlinked `wp-load.php` would silently load the real site's config instead of the sandbox's.
 
 ### Why CI
 
@@ -55,11 +54,11 @@ A suite that only runs on one laptop rots; a gate on every push makes silent reg
 
 When [Capstan](CAPSTAN.md) is installed, Shakedown shells out to it:
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp capstan matrix --resolve --format=json --samples=2 --search=research
 ```
-{% endcode %}
 
 ```json
 { "routes": [ {
@@ -131,7 +130,6 @@ The [SQLite Database Integration plugin](https://github.com/WordPress/sqlite-dat
 ### CI — the reusable workflow
 
 The [workflow](https://github.com/pressgang-wp/pressgang-shakedown/blob/main/.github/workflows/shakedown.yml) checks the theme out *into* a WordPress-shaped tree, then: [`shivammathur/setup-php`](https://github.com/shivammathur/setup-php) (PHP + WP-CLI + Composer), `wp core download --skip-content`, `composer install` in the theme (parent + plugins land via installer-paths; ACF Pro credentials via the `COMPOSER_AUTH` secret — [Composer auth docs](https://getcomposer.org/doc/articles/authentication-for-private-packages.md)), the workflow's pinned `muster-ref` fetched for fixtures, Capstan installed for the oracle, then `npx shakedown sandbox`. Composer and [Playwright browser caches](https://playwright.dev/docs/ci#caching-browsers) keep warm runs fast; the Trial Report uploads as an artifact either way.
-
 
 ### Project setup
 
@@ -229,7 +227,6 @@ conditional groups and nested flexible content do not establish a universal
 field-to-DOM contract. A future read-only coverage inventory and explicit PressGang
 markup conventions can close that gap without duplicating Capstan or Muster.
 The initial release does not seed existing content or claim complete ACF coverage.
-
 
 ### Compact regression report projections
 

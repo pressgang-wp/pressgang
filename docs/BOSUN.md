@@ -15,22 +15,22 @@ Bosun is the briefing.
 
 ## 📦 Install
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp package install https://github.com/pressgang-wp/pressgang-bosun.git
 ```
-{% endcode %}
 
 One global install briefs every theme on the machine.
 
 ## 🚀 Usage
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 wp bosun install    # compose CLAUDE.md + AGENTS.md for the active child theme
 wp bosun update     # recompose after composer updates (idempotent)
 ```
-{% endcode %}
 
 That's it — all hands briefed. Commit the generated files so agents on machines without Bosun still get the briefing.
 
@@ -54,9 +54,8 @@ Three tiers, later tiers overriding earlier ones:
 | ⚓ | Bosun built-ins | a frozen baseline for packages that predate shipped fragments |
 | 🏠 | Theme-local | `{theme}/.ai/guidelines/**.md` — your house rules and overrides |
 
-{% hint style="success" %}
-**Bosun never clobbers your files.** It owns only the region between `<!-- bosun:start -->` and `<!-- bosun:end -->`. A hand-written `CLAUDE.md` keeps every byte and gains the region appended at the end; re-runs replace the region in place.
-{% endhint %}
+> [!TIP]
+> **Bosun never clobbers your files.** It owns only the region between `<!-- bosun:start -->` and `<!-- bosun:end -->`. A hand-written `CLAUDE.md` keeps every byte and gains the region appended at the end; re-runs replace the region in place.
 
 Customise in `.ai/guidelines/` (or outside the region) — never inside the region, which is replaced on every run.
 

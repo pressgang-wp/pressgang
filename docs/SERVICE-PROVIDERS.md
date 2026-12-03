@@ -13,31 +13,24 @@ graph LR
     C --> D["boot() called on each provider"]
 ```
 
-{% stepper %}
-{% step %}
 ### 1. Config declares providers
 
 Class strings are listed in `config/service-providers.php`. Child theme config **replaces** the parent file, so always include `TimberServiceProvider` unless you're intentionally removing it.
-{% endstep %}
 
-{% step %}
 ### 2. Filter allows modification
 
 The list is passed through the `pressgang_service_providers` filter, letting plugins or mu-plugins add or remove providers.
-{% endstep %}
 
-{% step %}
 ### 3. PressGang boots each one
 
 Each class string is validated: it must be a loadable class implementing `ServiceProviderInterface`. Invalid entries are skipped silently — no fatal errors from a bad config line.
-{% endstep %}
-{% endstepper %}
 
 ## The Interface
 
 Every service provider implements `ServiceProviderInterface`, which requires exactly one method:
 
-{% code title="src/ServiceProviders/ServiceProviderInterface.php" %}
+**src/ServiceProviders/ServiceProviderInterface.php**
+
 ```php
 namespace PressGang\ServiceProviders;
 
@@ -45,21 +38,19 @@ interface ServiceProviderInterface {
     public function boot(): void;
 }
 ```
-{% endcode %}
 
-{% hint style="info" %}
-Providers are instantiated with **no constructor arguments**. If your provider needs configuration, read it from `Config::get()` or WordPress options inside `boot()`.
-{% endhint %}
+> [!NOTE]
+> Providers are instantiated with **no constructor arguments**. If your provider needs configuration, read it from `Config::get()` or WordPress options inside `boot()`.
 
 ## Default Configuration
 
-{% code title="config/service-providers.php" lineNumbers="true" %}
-```php
+**config/service-providers.php**
+
+```php linenums="1"
 return [
     \PressGang\ServiceProviders\TimberServiceProvider::class,
 ];
 ```
-{% endcode %}
 
 `TimberServiceProvider` wires up:
 
@@ -74,12 +65,11 @@ See [Context Managers](CONTEXT-MANAGERS.md) and [Twig Extensions](TWIG-EXTENSION
 
 ## Writing a Custom Service Provider
 
-{% stepper %}
-{% step %}
 ### Create the class
 
-{% code title="src/ServiceProviders/SearchServiceProvider.php" lineNumbers="true" %}
-```php
+**src/ServiceProviders/SearchServiceProvider.php**
+
+```php linenums="1"
 namespace MyTheme\ServiceProviders;
 
 use PressGang\ServiceProviders\ServiceProviderInterface;
@@ -103,45 +93,38 @@ class SearchServiceProvider implements ServiceProviderInterface {
     }
 }
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 ### Register in config
 
-{% code title="config/service-providers.php" lineNumbers="true" %}
-```php
+**config/service-providers.php**
+
+```php linenums="1"
 return [
     \PressGang\ServiceProviders\TimberServiceProvider::class,
     \MyTheme\ServiceProviders\SearchServiceProvider::class,
 ];
 ```
-{% endcode %}
 
-{% hint style="warning" %}
-A child theme's `config/service-providers.php` **replaces** the parent file entirely. Always include `TimberServiceProvider` unless you are intentionally removing PressGang's default Timber integration.
-{% endhint %}
-{% endstep %}
-{% endstepper %}
+> [!WARNING]
+> A child theme's `config/service-providers.php` **replaces** the parent file entirely. Always include `TimberServiceProvider` unless you are intentionally removing PressGang's default Timber integration.
 
 ## Adding a Provider via Filter
 
 Plugins and mu-plugins can add providers without touching config files:
 
-{% code title="Plugin or mu-plugin" lineNumbers="true" %}
-```php
+**Plugin or mu-plugin**
+
+```php linenums="1"
 add_filter('pressgang_service_providers', function (array $providers): array {
     $providers[] = \MyPlugin\ServiceProviders\AnalyticsServiceProvider::class;
     return $providers;
 });
 ```
-{% endcode %}
 
 ## Guidelines
 
-{% hint style="danger" %}
-Service providers boot on **every request**. Keep `boot()` lightweight — register hooks and filters only, don't do real work.
-{% endhint %}
+> [!CAUTION]
+> Service providers boot on **every request**. Keep `boot()` lightweight — register hooks and filters only, don't do real work.
 
 * **Register hooks in `boot()`, execute work in callbacks.** The `boot()` method should only call `add_action()` / `add_filter()` — not perform queries, remote requests, or heavy computation.
 * **One concern per provider.** If your provider handles both search customisation and email configuration, split it into two providers.

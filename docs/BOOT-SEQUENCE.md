@@ -22,14 +22,13 @@ graph TD
 
 ## Stage by Stage
 
-{% stepper %}
-{% step %}
 #### 1. Composer Autoload
 
 Before anything else, `functions.php` loads the Composer autoloader and defines the `THEMENAME` constant used for translations:
 
-{% code title="functions.php" lineNumbers="true" %}
-```php
+**functions.php**
+
+```php linenums="1"
 if (!defined('THEMENAME')) {
     define('THEMENAME', 'pressgang');
 }
@@ -43,20 +42,14 @@ if (file_exists($autoload_path)) {
     new Loader(new FileConfigLoader())
 ))->boot();
 ```
-{% endcode %}
 
-{% hint style="info" %}
-Your child theme's `functions.php` should override `THEMENAME` with your own text domain before requiring the autoloader.
-{% endhint %}
-{% endstep %}
+> [!NOTE]
+> Your child theme's `functions.php` should override `THEMENAME` with your own text domain before requiring the autoloader.
 
-{% step %}
 #### 2. Timber Initialization
 
 `Timber::init()` sets up the Timber library — connecting Twig to WordPress and preparing the template rendering pipeline.
-{% endstep %}
 
-{% step %}
 #### 3. Loader Initialization
 
 The `Loader` performs two tasks:
@@ -67,20 +60,18 @@ The `FileConfigLoader` reads every `*.php` file from the parent theme's `config/
 
 For each config key, the Loader converts it to a Configuration class name (e.g. `custom-post-types` → `CustomPostTypes`) and calls `initialize()` on the singleton instance:
 
-{% code title="Config → Class mapping" %}
+**Config → Class mapping**
+
 ```
 config/sidebars.php         → Configuration\Sidebars::get_instance()->initialize($config)
 config/custom-post-types.php → Configuration\CustomPostTypes::get_instance()->initialize($config)
 config/scripts.php          → Configuration\Scripts::get_instance()->initialize($config)
 ```
-{% endcode %}
 
 **b) Include Files**
 
 Shortcode and widget classes listed in `config/shortcodes.php` and `config/widgets.php` are included and registered. These use a different mechanism — they're `require`'d and instantiated directly rather than going through the Configuration singleton pattern.
-{% endstep %}
 
-{% step %}
 #### 4. Service Providers
 
 Service providers are loaded from `config/service-providers.php` (then filtered by `pressgang_service_providers`).
@@ -91,14 +82,11 @@ By default this includes `TimberServiceProvider`, which wires up:
 2. **Twig Extensions** — classes listed in `config/twig-extensions.php` are instantiated and hooked into `timber/twig` to add custom functions, filters, and globals.
 3. **Twig Environment Options** — `config/timber.php` is applied to `timber/twig/environment/options` (child themes can enable or disable Twig compilation cache per site).
 4. **Snippet Template Paths** — the `pressgang-snippets` vendor views directory is added to Timber's template locations.
-{% endstep %}
-{% endstepper %}
 
 ## Performance Rules
 
-{% hint style="danger" %}
-Never perform queries, I/O, or remote requests during boot. The boot sequence runs on every request — keep it fast!
-{% endhint %}
+> [!CAUTION]
+> Never perform queries, I/O, or remote requests during boot. The boot sequence runs on every request — keep it fast!
 
 * Config files must return arrays only — no queries, no logic branches, no side effects.
 * Context managers should cache any non-trivial data (see [Context Managers](CONTEXT-MANAGERS.md)).

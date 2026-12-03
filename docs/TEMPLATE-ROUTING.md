@@ -8,8 +8,9 @@ Think of it as the ship's watch rota: every request already knows its station.
 
 Template routing is **opt-in**. Enable it by adding the service provider to your child theme's `config/service-providers.php`:
 
-{% code title="config/service-providers.php" lineNumbers="true" %}
-```php
+**config/service-providers.php**
+
+```php linenums="1"
 return [
     // PressGang defaults — always keep these
     \PressGang\ServiceProviders\TimberServiceProvider::class,
@@ -19,11 +20,9 @@ return [
     \PressGang\ServiceProviders\TemplateRoutingServiceProvider::class,
 ];
 ```
-{% endcode %}
 
-{% hint style="info" %}
-Themes built on explicit template stubs are completely untouched by framework upgrades — nothing changes until you list the provider. And even once enabled, **a physical template file in your child theme always wins**, so you can adopt convention routing incrementally: delete stubs one at a time.
-{% endhint %}
+> [!NOTE]
+> Themes built on explicit template stubs are completely untouched by framework upgrades — nothing changes until you list the provider. And even once enabled, **a physical template file in your child theme always wins**, so you can adopt convention routing incrementally: delete stubs one at a time.
 
 ## How It Works
 
@@ -62,13 +61,13 @@ WordPress builds hierarchy candidates from your registered keys, so a taxonomy n
 
 Most themes need **no entries at all** — conventions cover the common cases. Use `config/controllers.php` only when a controller's name defies convention:
 
-{% code title="config/controllers.php" lineNumbers="true" %}
-```php
+**config/controllers.php**
+
+```php linenums="1"
 return [
     'archive-event' => \MyTheme\Controllers\WhatsOnController::class,
 ];
 ```
-{% endcode %}
 
 An explicit map entry always beats convention for its candidate.
 
@@ -76,27 +75,27 @@ An explicit map entry always beats convention for its candidate.
 
 Page templates traditionally require physical files for WordPress to discover their `Template Name:` headers. With routing enabled, register them declaratively instead — no `page-templates/` directory:
 
-{% code title="config/page-templates.php" lineNumbers="true" %}
-```php
+**config/page-templates.php**
+
+```php linenums="1"
 return [
     'page-templates/contact-page.php' => 'Contact Page',
     'page-templates/grid-page.php'    => 'Grid Page',
 ];
 ```
-{% endcode %}
 
 Each registered template resolves to its `{Slug}Controller` by convention (`sidebar-page` → `SidebarPageController`), falling back to the framework `PageController`, and renders `{slug}.twig`.
 
-{% hint style="info" %}
-**Migrating an existing theme?** Use the legacy file-shaped ids shown above — they match the `_wp_page_template` values already stored on your pages, so assignments and the admin dropdown carry over with **no data migration**. New themes can use bare slugs like `'contact-page'`.
-{% endhint %}
+> [!NOTE]
+> **Migrating an existing theme?** Use the legacy file-shaped ids shown above — they match the `_wp_page_template` values already stored on your pages, so assignments and the admin dropdown carry over with **no data migration**. New themes can use bare slugs like `'contact-page'`.
 
 ## When to Keep a Template File
 
 A stub is still the right tool when there's genuine logic in template selection — the file always wins over dispatch, so nothing fights you:
 
-{% code title="single-hit.php" lineNumbers="true" %}
-```php
+**single-hit.php**
+
+```php linenums="1"
 use MyTheme\Controllers\HitController;
 use MyTheme\Controllers\SidebarPageController;
 
@@ -108,25 +107,25 @@ if ( $post->post_parent === 0 ) {
     PressGang\PressGang::render( controller: SidebarPageController::class, twig: 'sidebar-page.twig' );
 }
 ```
-{% endcode %}
 
 ## Custom Route Handlers
 
 `config/routes.php` maps custom URL patterns (via the Upstatement Routes library) to a template filename — or, for routes that need logic before rendering, to a class implementing `RouteHandlerInterface`:
 
-{% code title="config/routes.php" lineNumbers="true" %}
-```php
+**config/routes.php**
+
+```php linenums="1"
 return [
     'archive/:year'     => 'archive-year.php',
     'route/:slug/news/' => \MyTheme\Routes\NewsRoute::class,
 ];
 ```
-{% endcode %}
 
 A handler receives the matched route parameters and is responsible for loading a response — typically by building query args (Quartermaster's `toArgs()` is made for this) and handing off to the dispatcher:
 
-{% code title="src/Routes/NewsRoute.php" lineNumbers="true" %}
-```php
+**src/Routes/NewsRoute.php**
+
+```php linenums="1"
 namespace MyTheme\Routes;
 
 use PressGang\Quartermaster\Quartermaster;
@@ -151,14 +150,12 @@ class NewsRoute implements RouteHandlerInterface {
     }
 }
 ```
-{% endcode %}
 
 `TemplateHierarchy::prepend()` seeds the candidate your route _means_, so controller resolution stays deterministic even when WordPress's conditionals disagree (an empty page 2, for example).
 
 ## Precedence, In One Breath
 
 **Template file → config map → naming convention.** Explicit always beats implicit, and your child theme always beats the framework.
-
 
 ### Controller template mappings
 

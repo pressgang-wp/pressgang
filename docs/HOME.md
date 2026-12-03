@@ -26,9 +26,8 @@ By leveraging these features, PressGang empowers developers to create sophistica
 
 ### Prerequisites
 
-{% hint style="info" %}
-To make the most out of PressGang, familiarity with the following tools is recommended
-{% endhint %}
+> [!NOTE]
+> To make the most out of PressGang, familiarity with the following tools is recommended
 
 * [Timber](https://timber.github.io/docs/v2/)
 * [Twig](https://twig.symfony.com/doc/3.x/)
@@ -44,97 +43,81 @@ To make the most out of PressGang, familiarity with the following tools is recom
 
 PressGang is designed as a WordPress _parent theme_ that acts as a library for your [_child theme_](https://developer.wordpress.org/themes/advanced-topics/child-themes/).
 
-{% hint style="success" %}
-To get started, you will need to create a child theme. All hands on deck!
-{% endhint %}
+> [!TIP]
+> To get started, you will need to create a child theme. All hands on deck!
 
-{% tabs %}
-{% tab title="Quick Start" %}
+<details open markdown="1">
+<summary>Quick Start</summary>
+
 The fastest way to get up and running is by using our [pressgang-child](https://github.com/pressgang-wp/pressgang-child) repository, which provides a ready-made child theme scaffold.
 
-{% stepper %}
-{% step %}
 ### Clone the repository
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 git clone https://github.com/pressgang-wp/pressgang-child your-theme-name
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 ### Navigate into your theme
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 cd your-theme-name
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 ### Install dependencies
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 composer install
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 ### Start developing
 
 Follow the instructions in the README to set up your environment and start developing your child theme.
-{% endstep %}
-{% endstepper %}
-{% endtab %}
 
-{% tab title="Manual Setup" %}
+</details>
+
+<details markdown="1">
+<summary>Manual Setup</summary>
+
 If you prefer to start from scratch, you can manually set up your PressGang environment.
 
-{% stepper %}
-{% step %}
 ### Clone PressGang
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 git clone https://github.com/pressgang-wp/pressgang
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 ### Create your child theme
 
 Create your own child theme by following the [WordPress guidelines for child themes](https://developer.wordpress.org/themes/advanced-topics/child-themes/).
-{% endstep %}
-{% endstepper %}
-{% endtab %}
 
-{% tab title="Composer" %}
+</details>
+
+<details markdown="1">
+<summary>Composer</summary>
+
 You can also include PressGang as a dependency in your project using Composer.
 
-{% stepper %}
-{% step %}
 ### Require the package
 
-{% code title="Terminal" %}
+**Terminal**
+
 ```bash
 composer require pressgang-wp/pressgang
 ```
-{% endcode %}
-{% endstep %}
 
-{% step %}
 ### Configure your child theme
 
 Create and configure your child theme to extend the PressGang parent theme. For detailed instructions, refer to the [PressGang documentation](https://github.com/pressgang-wp/pressgang).
-{% endstep %}
-{% endstepper %}
-{% endtab %}
-{% endtabs %}
+
+</details>
 
 ## License
 
