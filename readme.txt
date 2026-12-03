@@ -3,7 +3,7 @@ Contributors: benedict-w
 Requires at least: WordPress 6.4
 Tested up to: WordPress 6.4.3
 Requires PHP: 8.3
-Version: 2.0.0
+Version: 2.1.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 Tags: responsive-layout, accessibility-ready, custom-background, custom-logo, custom-menu, featured-images, theme-options, threaded-comments, translation-ready
@@ -38,8 +38,21 @@ Explore more at https://github.com/pressgang-wp/pressgang.
 * PHP: 8.3+
 * WordPress: 6.4+
 * Timber: 2.0+
+* Twig: 3.21+
 
 == Changelog ==
+= 2.1.0 =
+* PHP attributes: `#[Context]` and `#[ContextHelper]` on controller getters, `#[Memoize]` on model getters, `#[Action]` / `#[Filter]` hooks for snippets, and `#[VerifyNonce]` / `#[RequiresCapability]` guards on hooked actions
+* Twig extension classes can use Twig's own `#[AsTwigFunction]`, `#[AsTwigFilter]` and `#[AsTwigTest]`
+* `HandlesDynamicGetters`: a getter can read the field it is named after without recursing
+* Opt-in template routing: controllers resolved from the template hierarchy without stub files, and file-less page templates
+* Declarative controller context via `$context_getters`
+* Service provider system, `ClassResolver`, native resource preloads and configurable Twig environment options
+* Opt-in ACF value transformation through Timber
+* PHPUnit suite, PHPStan level 8 and a `composer check` script
+* Requires PHP 8.3 and Twig 3.21
+* Renamed the `HandlesDynamicGetters` hook `default_parameter_resolution()` to `resolve_getter_arguments()`
+
 = 2.0.0 =
 * Major architectural refactor from legacy codebase
 * PSR-4 autoloading with structured `src/` codebase
@@ -53,5 +66,8 @@ Explore more at https://github.com/pressgang-wp/pressgang.
 * Retrospective tag marking the legacy fork baseline
 
 == Upgrade Notice ==
+= 2.1.0 =
+Requires PHP 8.3 and Twig 3.21. Existing array manifests, Twig extension managers and constructor-registered hooks keep working; the attribute forms are additive.
+
 = 2.0.0 =
 Major version reflecting architectural changes. New projects should use v2.x; legacy implementations are unsupported.
