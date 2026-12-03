@@ -79,8 +79,9 @@ The full taxonomy name is tried first, then the name with a leading `product_` s
 
 ## Example: `PageController`
 
-{% code title="src/Controllers/PageController.php" lineNumbers="true" %}
-```php
+**src/Controllers/PageController.php**
+
+```php linenums="1"
 namespace PressGang\Controllers;
 
 use Timber\Post;
@@ -108,56 +109,59 @@ class PageController extends AbstractController {
     }
 }
 ```
-{% endcode %}
 
 ## Usage in Templates
 
 Controllers are utilized in standard WordPress template files. PressGang maintains the familiar WordPress template hierarchy — you still create `page.php`, `single.php`, `archive.php`, etc. — but instead of writing queries and HTML, you delegate to a controller.
 
-{% tabs %}
-{% tab title="PressGang::render() (Recommended)" %}
+<details open markdown="1">
+<summary>PressGang::render() (Recommended)</summary>
+
 The static `render()` method resolves the controller and template for you:
 
-{% code title="page.php" %}
+**page.php**
+
 ```php
 use PressGang\Controllers\PageController;
 
 PressGang\PressGang::render(controller: PageController::class, twig: 'front-page.twig');
 ```
-{% endcode %}
 
 You can also let PressGang infer the controller automatically from the template filename:
 
-{% code title="page.php" %}
+**page.php**
+
 ```php
 PressGang\PressGang::render(template: 'page.php');
 ```
-{% endcode %}
-{% endtab %}
 
-{% tab title="Direct Instantiation" %}
+</details>
+
+<details markdown="1">
+<summary>Direct Instantiation</summary>
+
 For more control, instantiate the controller directly:
 
-{% code title="front-page.php" %}
+**front-page.php**
+
 ```php
 use PressGang\Controllers\PageController;
 
 (new PageController('front-page.twig'))->render();
 ```
-{% endcode %}
-{% endtab %}
-{% endtabs %}
 
-{% hint style="info" %}
-Tired of writing stub files at all? With [Template Routing](TEMPLATE-ROUTING.md) enabled, requests resolve to controllers by naming convention — most themes need no template PHP files.
-{% endhint %}
+</details>
+
+> [!NOTE]
+> Tired of writing stub files at all? With [Template Routing](TEMPLATE-ROUTING.md) enabled, requests resolve to controllers by naming convention — most themes need no template PHP files.
 
 ## Context Getters: Declare the Template Contract
 
 Wiring context keys one line at a time gets old fast. Instead, mark the getters your template needs with `#[Context]` and each one is published under its own name:
 
-{% code title="src/Controllers/FrontPageController.php" lineNumbers="true" %}
-```php
+**src/Controllers/FrontPageController.php**
+
+```php linenums="1"
 namespace MyTheme\Controllers;
 
 use PressGang\Attributes\Context;
@@ -181,7 +185,6 @@ class FrontPageController extends PageController {
     }
 }
 ```
-{% endcode %}
 
 `get_news()` is published as `news` (the method name minus `get_`); pass a key, as in `#[Context( 'upcoming' )]`, to publish under a different name. The attribute goes on its own line between the doc block and the method — inside a doc block it does nothing.
 
@@ -203,10 +206,8 @@ protected array $context_getters = [
 
 Each plain entry calls `get_{key}()`; use `'key' => 'method'` to point a key at a differently-named getter. When an array entry and an attribute publish the same key, the array entry wins.
 
-{% hint style="info" %}
-This is the controller counterpart to [`#[Property]`](MODELS.md) on models (and its convention-based alternative, the `HandlesDynamicGetters` trait): getters own the _fetching_, the attribute or manifest declares which of them form the _template contract_. Publication is always explicit — the framework deliberately never auto-publishes getters, or your internal helpers would silently become template API.
-{% endhint %}
-
+> [!NOTE]
+> This is the controller counterpart to [`#[Property]`](MODELS.md) on models (and its convention-based alternative, the `HandlesDynamicGetters` trait): getters own the _fetching_, the attribute or manifest declares which of them form the _template contract_. Publication is always explicit — the framework deliberately never auto-publishes getters, or your internal helpers would silently become template API.
 
 Expose additional prepared data, not a duplicate of every model field. Read
 presentation-only metadata with `post.meta('intro_title')` or `term.meta()` in
@@ -242,15 +243,15 @@ for pagination, and do not add pagination to an unpaged listing.
 
 ACF relationship and post-object fields return raw `WP_Post` objects or IDs — but Twig wants Timber posts. Convert with the same mapper the ACF options context manager uses:
 
-{% code title="Controller" lineNumbers="true" %}
-```php
+**Controller**
+
+```php linenums="1"
 use PressGang\ACF\TimberMapper;
 
 protected function get_related(): array {
     return TimberMapper::to_timber_posts( $this->get_post()->meta( 'related_items' ) );
 }
 ```
-{% endcode %}
 
 It accepts the raw field value directly (empty and `false` values are fine) and returns a clean array of `Timber\Post` objects. Prefer this explicit conversion over enabling Timber's global `timber/meta/transform_value` filter, which silently changes the return type of _every_ `meta()` call — and doesn't reach values inside flexible-content or repeater sub-fields anyway.
 
@@ -268,8 +269,9 @@ The `{controller}` placeholder is the snake\_case version of the controller clas
 
 To extend the functionality of a parent theme controller in a child theme, create a new controller class in the child theme that inherits from the parent controller.
 
-{% code title="src/Controllers/ChildPageController.php" lineNumbers="true" %}
-```php
+**src/Controllers/ChildPageController.php**
+
+```php linenums="1"
 namespace ChildTheme\Controllers;
 
 use PressGang\Controllers\PageController;
@@ -282,25 +284,23 @@ class ChildPageController extends PageController {
     }
 }
 ```
-{% endcode %}
 
 Then use it in your child theme's template:
 
-{% code title="child-theme/page.php" %}
+**child-theme/page.php**
+
 ```php
 use ChildTheme\Controllers\ChildPageController;
 
 PressGang\PressGang::render(controller: ChildPageController::class);
 ```
-{% endcode %}
 
 This setup allows the child theme to inherit and extend the logic defined in the parent theme controllers, promoting code reuse and maintainability.
 
 ### Note on MVC Abstraction
 
-{% hint style="info" %}
-While these controllers are named similarly to traditional MVC Controllers, they function more closely as **View Models**.
-{% endhint %}
+> [!NOTE]
+> While these controllers are named similarly to traditional MVC Controllers, they function more closely as **View Models**.
 
 In classic MVC:
 
@@ -310,6 +310,5 @@ In classic MVC:
 
 In PressGang, the Controllers primarily prepare and manage context data for the View (Twig templates), aligning more with the View Model pattern. They focus on preparing data for the View without directly handling user input or business logic.
 
-{% hint style="danger" %}
-Controllers must **not** perform writes, remote requests, or access request globals like `$_GET` or `$_POST`.
-{% endhint %}
+> [!CAUTION]
+> Controllers must **not** perform writes, remote requests, or access request globals like `$_GET` or `$_POST`.

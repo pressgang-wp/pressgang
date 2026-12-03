@@ -10,8 +10,9 @@ Models are your crew manifest — each one knows its own details, so nobody else
 
 Mark a method with `#[Property]` and Twig can read it as a property:
 
-{% code title="src/Models/Person.php" lineNumbers="true" %}
-```php
+**src/Models/Person.php**
+
+```php linenums="1"
 namespace MyTheme\Models;
 
 use PressGang\Attributes\Memoize;
@@ -36,9 +37,9 @@ class Person extends Post {
     }
 }
 ```
-{% endcode %}
 
-{% code title="views/single-person.twig" %}
+**views/single-person.twig**
+
 ```twig
 <h1>{{ post.full_name|e }}</h1>
 
@@ -46,7 +47,6 @@ class Person extends Post {
     <a href="{{ output.link|e('url') }}">{{ output.title|e }}</a>
 {% endfor %}
 ```
-{% endcode %}
 
 * **The property name** is the method name without `get_`. Pass a name, as in `#[Property( 'name' )]`, to use a different one.
 * **No trait or base class is needed.** PressGang answers Timber's own meta lookup, so `{{ post.full_name }}`, `$post->full_name` and `$post->meta( 'full_name' )` all reach the method.
@@ -64,7 +64,8 @@ A template often reads the same property more than once, for example in an `{% i
 
 Tell Timber which class to build in `config/timber-class-map.php`:
 
-{% code title="config/timber-class-map.php" %}
+**config/timber-class-map.php**
+
 ```php
 return [
     'post' => [
@@ -73,7 +74,6 @@ return [
     ],
 ];
 ```
-{% endcode %}
 
 This file replaces the parent's map, so re-declare `'post' => \PressGang\Post::class` alongside your own entries.
 
@@ -105,6 +105,5 @@ It remains fully supported, and `#[Memoize]` works with it too. Prefer `#[Proper
 
 Use one form per model.
 
-{% hint style="info" %}
-`#[Property]` is the model counterpart to [`#[Context]`](CONTROLLERS.md#context-getters-declare-the-template-contract) on controllers: in both, the method owns the fetching and the attribute declares that it is template API.
-{% endhint %}
+> [!NOTE]
+> `#[Property]` is the model counterpart to [`#[Context]`](CONTROLLERS.md#context-getters-declare-the-template-contract) on controllers: in both, the method owns the fetching and the attribute declares that it is template API.

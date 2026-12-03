@@ -29,8 +29,9 @@ The abstract `FormSubmission` class handles the form lifecycle:
 
 Extend `FormSubmission` and implement `process_submission()`:
 
-{% code title="src/Forms/NewsletterSubmission.php" lineNumbers="true" %}
-```php
+**src/Forms/NewsletterSubmission.php**
+
+```php linenums="1"
 namespace MyTheme\Forms;
 
 use PressGang\Forms\FormSubmission;
@@ -45,13 +46,13 @@ class NewsletterSubmission extends FormSubmission {
     }
 }
 ```
-{% endcode %}
 
 ### Initialising and Registering Hooks
 
 Form handlers register themselves with WordPress via `admin_post` actions:
 
-{% code title="Snippet or functions.php" %}
+**Snippet or functions.php**
+
 ```php
 use MyTheme\Forms\NewsletterSubmission;
 
@@ -62,7 +63,6 @@ NewsletterSubmission::init([
     ],
 ]);
 ```
-{% endcode %}
 
 This registers handlers for both logged-in (`admin_post_{action}`) and logged-out (`admin_post_nopriv_{action}`) users.
 
@@ -76,8 +76,9 @@ PressGang ships with a `ContactSubmission` class that handles contact form email
 * Filterable recipient via `pressgang_contact_to_email`.
 * Filterable subject via `pressgang_contact_subject`.
 
-{% code title="Contact form setup" lineNumbers="true" %}
-```php
+**Contact form setup**
+
+```php linenums="1"
 use PressGang\Forms\ContactSubmission;
 
 ContactSubmission::init([
@@ -91,13 +92,13 @@ ContactSubmission::init([
     ],
 ]);
 ```
-{% endcode %}
 
 ## Validators
 
 Validators implement the `ValidatorInterface`:
 
-{% code title="src/Forms/Validators/ValidatorInterface.php" %}
+**src/Forms/Validators/ValidatorInterface.php**
+
 ```php
 namespace PressGang\Forms\Validators;
 
@@ -105,7 +106,6 @@ interface ValidatorInterface {
     public function validate(): array;
 }
 ```
-{% endcode %}
 
 The `validate()` method returns an empty array on success, or an array of error messages on failure.
 
@@ -119,8 +119,9 @@ The `validate()` method returns an empty array on success, or an array of error 
 
 ### Creating a Custom Validator
 
-{% code title="src/Forms/Validators/PhoneValidator.php" lineNumbers="true" %}
-```php
+**src/Forms/Validators/PhoneValidator.php**
+
+```php linenums="1"
 namespace MyTheme\Forms\Validators;
 
 use PressGang\Forms\Validators\ValidatorInterface;
@@ -138,14 +139,14 @@ class PhoneValidator implements ValidatorInterface {
     }
 }
 ```
-{% endcode %}
 
 ## Form Template (Twig)
 
 Your Twig form template must include a nonce field and target the `admin_post` endpoint:
 
-{% code title="views/forms/contact.twig" lineNumbers="true" %}
-```twig
+**views/forms/contact.twig**
+
+```twig linenums="1"
 <form method="post" action="{{ site.url }}/wp-admin/admin-post.php">
     <input type="hidden" name="action" value="contact_form">
     {{ function('wp_nonce_field', 'contact_form', '_wpnonce', true, false) }}
@@ -156,13 +157,11 @@ Your Twig form template must include a nonce field and target the `admin_post` e
     <button type="submit">{{ __('Send', THEMENAME) }}</button>
 </form>
 ```
-{% endcode %}
 
 ## Security
 
-{% hint style="danger" %}
-All PressGang forms enforce WordPress security conventions — nonce verification, input sanitisation, and capability checks are mandatory. Never trust raw user input!
-{% endhint %}
+> [!CAUTION]
+> All PressGang forms enforce WordPress security conventions — nonce verification, input sanitisation, and capability checks are mandatory. Never trust raw user input!
 
 * Nonce validation is automatic — handled by `FormSubmission::handle_form_submission()`.
 * All input should be sanitised using `sanitize_text_field()`, `sanitize_email()`, etc.

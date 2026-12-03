@@ -30,9 +30,8 @@ The class **must exist** — a config file alone does nothing without a correspo
 
 ### Benefits for Theme Development
 
-{% hint style="success" %}
-Convention over configuration reduces overhead and keeps your theme maintainable.
-{% endhint %}
+> [!TIP]
+> Convention over configuration reduces overhead and keeps your theme maintainable.
 
 * **Streamlined Workflow:** Convention over configuration reduces the overhead associated with setting up and maintaining theme configurations.
 * **Enhanced Maintainability:** The clear separation of configuration concerns into dedicated files makes the codebase easier to navigate and maintain.
@@ -46,7 +45,7 @@ All files are present in the `config` folder of the PressGang theme. These can b
 
 These config files map to a singleton Configuration class that registers the defined items with WordPress:
 
-<details>
+<details markdown="1">
 
 <summary><strong>Content Types</strong></summary>
 
@@ -60,7 +59,7 @@ These config files map to a singleton Configuration class that registers the def
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Navigation &#x26; Layout</strong></summary>
 
@@ -72,7 +71,7 @@ These config files map to a singleton Configuration class that registers the def
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Editor &#x26; Blocks</strong></summary>
 
@@ -86,7 +85,7 @@ These config files map to a singleton Configuration class that registers the def
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Assets</strong></summary>
 
@@ -119,14 +118,13 @@ or stylesheets, and does not replace those configurations.
 
 [WordPress preload API](https://developer.wordpress.org/reference/hooks/wp_preload_resources/)
 
-
 `dequeue-styles.php` Handles dequeueing of unwanted styles.
 
 `deregister-scripts.php` Manages deregistration of unwanted scripts.
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Theme Features</strong></summary>
 
@@ -138,7 +136,7 @@ or stylesheets, and does not replace those configurations.
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Admin</strong></summary>
 
@@ -150,7 +148,7 @@ or stylesheets, and does not replace those configurations.
 
 </details>
 
-<details>
+<details markdown="1">
 
 <summary><strong>Integrations &#x26; Misc</strong></summary>
 
@@ -200,8 +198,9 @@ These config files list class names to be auto-included and registered by the `L
 
 Here is an example of registering a custom post type via the config. The associative array arguments match the `register_post_type` args.
 
-{% code title="config/custom-post-types.php" lineNumbers="true" %}
-```php
+**config/custom-post-types.php**
+
+```php linenums="1"
 return [
     'event' => [
         'label' => 'Events',
@@ -219,13 +218,13 @@ return [
     ],
 ];
 ```
-{% endcode %}
 
 ### Overriding in a Child Theme
 
 To override a parent theme config, create the same file in your child theme's `config/` directory. Your file's array will be merged on top of the parent's — later values win.
 
-{% code title="child-theme/config/support.php" %}
+**child-theme/config/support.php**
+
 ```php
 return [
     'post-thumbnails',
@@ -233,8 +232,6 @@ return [
     'custom-logo',
 ];
 ```
-{% endcode %}
-
 
 ### Controller template mappings
 
