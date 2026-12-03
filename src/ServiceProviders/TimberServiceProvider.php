@@ -4,6 +4,7 @@ namespace PressGang\ServiceProviders;
 
 use PressGang\Bootstrap\Config;
 use PressGang\ContextManagers\ContextManagerInterface;
+use PressGang\Models\PropertyBridge;
 use PressGang\TwigExtensions\AttributeExtensionRegistrar;
 use PressGang\TwigExtensions\TwigExtensionManagerInterface;
 use Twig\Environment;
@@ -36,6 +37,9 @@ class TimberServiceProvider implements ServiceProviderInterface {
 		$this->register_twig_extension_managers();
 		$this->register_snippets_template_locations();
 		$this->register_twig_environment_options();
+
+		// Model methods marked #[Property] answer Timber meta reads.
+		PropertyBridge::register();
 
 		// Add context filters
 		\add_filter( 'timber/context', [ $this, 'add_to_context' ] );

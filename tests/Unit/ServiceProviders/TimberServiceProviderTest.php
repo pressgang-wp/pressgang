@@ -33,6 +33,18 @@ class TimberServiceProviderTest extends TestCase {
 		} );
 	}
 
+	/**
+	 * Allows the #[Property] bridge's meta filters; PropertyBridgeTest asserts them exactly.
+	 */
+	private function expectPropertyBridgeFilters(): void {
+		Functions\expect( 'add_filter' )
+			->with( \Mockery::pattern( '#^timber/(post|term|user|comment)/(pre_)?meta$#' ), \Mockery::any(), \Mockery::any(), \Mockery::any() )
+			->zeroOrMoreTimes();
+		Functions\expect( 'add_filter' )
+			->with( \Mockery::pattern( '#^timber/(post|term|user|comment)/(pre_)?meta$#' ), \Mockery::any(), \Mockery::any() )
+			->zeroOrMoreTimes();
+	}
+
 	/** @test */
 	public function boot_registers_timber_context_and_twig_filters(): void {
 		$configLoader = $this->createStub( ConfigLoaderInterface::class );
@@ -59,6 +71,8 @@ class TimberServiceProviderTest extends TestCase {
 		Functions\expect( 'add_filter' )
 			->with( 'timber/twig/environment/options', \Mockery::type( 'array' ) )
 			->once();
+
+		$this->expectPropertyBridgeFilters();
 
 		$provider = new TimberServiceProvider();
 		$provider->boot();
@@ -303,6 +317,8 @@ class TimberServiceProviderTest extends TestCase {
 		Functions\expect( 'add_filter' )
 			->with( 'timber/twig/environment/options', \Mockery::type( 'array' ) )
 			->once();
+
+		$this->expectPropertyBridgeFilters();
 
 		$provider = new TimberServiceProvider();
 		$provider->boot();
