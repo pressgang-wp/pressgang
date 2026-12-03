@@ -235,21 +235,24 @@ controllers and the lifecycle methods `get_context()` and
 
 An omission is not proof of dead code: another getter, a lifecycle method or a
 hook may call the method. The rule does not build a direct-call reachability
-graph. Mark an intentional helper on its method PHPDoc:
+graph. Mark an intentional helper with `#[ContextHelper]`:
 
 ```php
-/**
- * Supplies a label to another getter rather than a standalone context key.
- *
- * @pressgang-context-helper
- * @return string
- */
+use PressGang\Attributes\ContextHelper;
+
+/** Supplies a label to another getter rather than a standalone context key. */
+#[ContextHelper]
 protected function get_label(): string {
     return 'Latest';
 }
 ```
 
-The annotation suppresses only the orphan advisory. It does not suppress missing
+An override of a marked method stays a helper. The older
+`@pressgang-context-helper` docblock tag is still recognised on the method that
+carries it. A method marked both `#[Context]` and a helper is contradictory and
+produces `pressgang.contextAttributeConflict`.
+
+The marker suppresses only the orphan advisory. It does not suppress missing
 methods or recursion. PHPStan has no separate warning severity: opting in makes
 these findings affect its normal exit status. Review callers before removing a
 getter; absence from a manifest does not itself cause a query to run.
@@ -259,7 +262,7 @@ getter; absence from a manifest does not itself cause a query to run.
 Include `src/Blocks` in your analysis paths (analysing all of `src` includes it).
 Block subclasses use ordinary static `get_context()` and `render()` methods;
 PHPStan checks those calls and overrides directly. They do not use controller
-manifests, so block `get_*()` helpers do not need `@pressgang-context-helper`.
+manifests, so block `get_*()` helpers do not need `#[ContextHelper]`.
 
 Document a custom `get_context()` input as `array<string, mixed>` and its return
 as `array<string, mixed>`, retaining the framework's native `mixed` parameter.

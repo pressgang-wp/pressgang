@@ -187,6 +187,7 @@ class FrontPageController extends PageController {
 
 - Marked getters must be `public` or `protected` and take no required parameters; anything else throws a `LogicException` on first render.
 - A child controller that overrides a marked getter keeps the key without repeating the attribute.
+- A `get_*` method that only serves other getters can be marked `#[ContextHelper]` (`PressGang\Attributes\ContextHelper`). It changes nothing at runtime; it records that the method is unpublished on purpose, and the [PHPStan orphan advice](PHPSTAN.md) then leaves it alone.
 - Getters are applied after `get_context()` and before the `pressgang_{controller}_context` filter, so both extension points still work — most controllers don't need a `get_context()` override at all.
 
 ### The `$context_getters` array
