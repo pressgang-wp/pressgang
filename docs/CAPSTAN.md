@@ -57,8 +57,8 @@ wp capstan resolve /events/
 # dispatch — EventsController renders archive-event.twig (via "archive-event")
 
 wp capstan context FrontPage
-# The $context_getters manifest, each getter's declaring class, and
-# theme getters not yet published in the manifest.
+# Every published key (via #[Context] or the $context_getters manifest),
+# each getter's declaring class, and theme getters not yet published.
 
 wp capstan context FrontPage --add=news,events --force
 # Publishes keys into the manifest — explicit selection, theme-owned

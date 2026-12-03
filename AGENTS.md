@@ -124,17 +124,33 @@ Controllers live in `src/Controllers`.
 - Action: `pressgang_render_{controller}`
 
 **Context manifest** — instead of overriding `get_context()` to wire getters
-one line at a time, declare the template contract:
+one line at a time, declare the template contract. Prefer the attribute for
+new controllers:
+
+```php
+#[Context]                 // PressGang\Attributes\Context → context['news']
+protected function get_news(): array { ... }
+
+#[Context( 'featured' )]   // explicit key
+protected function get_hero_featured(): ?Post { ... }
+```
+
+The key defaults to the method name minus `get_`. Marked getters must be
+public or protected with no required parameters (else `LogicException`). An
+override without the attribute inherits the parent's. The attribute is PHP
+syntax on its own line, never inside a doc block.
+
+The array form remains supported and can be mixed in; it wins on a key clash:
 
 ```php
 protected array $context_getters = [ 'news', 'events', 'hero_featured' ];
 ```
 
 Each entry calls the matching `get_{key}()` (or `'key' => 'method'` to
-override the name); applied after `get_context()`, before the context
+override the name). Both forms apply after `get_context()`, before the context
 filters. This is the controller counterpart to `HandlesDynamicGetters` on
-models: getters own the fetching, the manifest declares which of them are
-template API. The manifest must stay an explicit list — never auto-publish
+models: getters own the fetching, the attribute/manifest declares which of
+them are template API. Publication must stay explicit — never auto-publish
 all getters, or internal helpers silently become template contract.
 
 One controller per template concern. Avoid "god controllers".

@@ -37,6 +37,9 @@ abstract class AbstractController implements ControllerInterface {
 	 * remain the single place data is fetched, the manifest declares which of
 	 * them form the template contract.
 	 *
+	 * Getters marked #[Context] are published too; an entry here wins on a key clash.
+	 *
+	 * @see \PressGang\Attributes\Context
 	 * @var array<int|string, string>
 	 */
 	protected array $context_getters = [];
@@ -148,11 +151,16 @@ abstract class AbstractController implements ControllerInterface {
 	/**
 	 * Adds each declared context key by calling its getter.
 	 *
+	 * Invariant: publication stays explicit — only #[Context] getters and
+	 * `$context_getters` entries are called, never every `get_*` method.
+	 *
 	 * @param array<string, mixed> $context
 	 *
 	 * @return array<string, mixed>
 	 */
 	protected function apply_context_getters( array $context ): array {
+
+		$getters = ContextGetterResolver::for_class( static::class );
 
 		foreach ( $this->context_getters as $key => $getter ) {
 			if ( is_int( $key ) ) {
@@ -160,6 +168,10 @@ abstract class AbstractController implements ControllerInterface {
 				$getter = "get_{$getter}";
 			}
 
+			$getters[ $key ] = $getter;
+		}
+
+		foreach ( $getters as $key => $getter ) {
 			$context[ $key ] = $this->$getter();
 		}
 

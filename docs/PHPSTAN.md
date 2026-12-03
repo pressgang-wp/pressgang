@@ -109,6 +109,12 @@ The resolver reads source-reflected property defaults. Keep manifests declarativ
 it does not follow constructor mutations or runtime assignments, and it skips
 defaults it cannot resolve to string entries.
 
+Getters marked `#[Context]` are recognised as published too: they count as used,
+and the orphan advice below leaves them alone, including overrides of a marked
+parent getter. A marked getter that is `private` or has required parameters
+produces `pressgang.contextAttributeInvalid`, the static counterpart of the
+`LogicException` the controller throws at render.
+
 ## Getter-backed model properties and metadata
 
 A Timber model using `HandlesDynamicGetters` exposes a getter through both

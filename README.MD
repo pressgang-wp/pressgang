@@ -34,7 +34,7 @@ Everything in PressGang starts with a config file. Arrays in `config/` declare w
 
 Controllers live in `src/Controllers/` and are **view models**, not request handlers. Each controller extends `AbstractController`, gathers data via Timber, builds a context array, and selects a template. They must be side-effect free — no writes, no remote requests, no direct rendering.
 
-Context wiring is declarative: list the template contract in `protected array $context_getters = [ 'news', 'events' ]` and each key is populated from its `get_{key}()` getter — no `get_context()` boilerplate.
+Context wiring is declarative: mark a getter with `#[Context]` and `get_news()` is published to the template as `news` — no `get_context()` boilerplate. The `protected array $context_getters = [ 'news', 'events' ]` manifest remains supported.
 
 ### 🗺️ Template Routing (No Stub Files)
 

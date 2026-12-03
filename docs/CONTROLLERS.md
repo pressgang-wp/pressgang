@@ -154,34 +154,26 @@ Tired of writing stub files at all? With [Template Routing](TEMPLATE-ROUTING.md)
 
 ## Context Getters: Declare the Template Contract
 
-Wiring context keys one line at a time gets old fast. Instead, declare the keys your template needs and let each one populate from its matching getter:
+Wiring context keys one line at a time gets old fast. Instead, mark the getters your template needs with `#[Context]` and each one is published under its own name:
 
 {% code title="src/Controllers/FrontPageController.php" lineNumbers="true" %}
 ```php
 namespace MyTheme\Controllers;
 
+use PressGang\Attributes\Context;
 use PressGang\Controllers\PageController;
 use PressGang\Quartermaster\Quartermaster;
 
 class FrontPageController extends PageController {
 
-    /**
-     * Template contract for front-page.twig: latest news and
-     * events, each populated from its get_{key}() getter.
-     *
-     * @var array<int|string, string>
-     */
-    protected array $context_getters = [
-        'news',
-        'events',
-    ];
-
+    #[Context]
     protected function get_news(): array {
         return Quartermaster::posts( 'post' )
             ->limit( 4 )
             ->toArray();
     }
 
+    #[Context( 'upcoming' )]
     protected function get_events(): array {
         return Quartermaster::posts( 'event' )
             ->limit( 4 )
@@ -191,10 +183,27 @@ class FrontPageController extends PageController {
 ```
 {% endcode %}
 
-Each plain entry calls `get_{key}()`; use `'key' => 'method'` to point a key at a differently-named getter. The manifest is applied after `get_context()` and before the `pressgang_{controller}_context` filter, so both extension points still work — and with a manifest, most controllers don't need a `get_context()` override at all.
+`get_news()` is published as `news` (the method name minus `get_`); pass a key, as in `#[Context( 'upcoming' )]`, to publish under a different name. The attribute goes on its own line between the doc block and the method — inside a doc block it does nothing.
+
+- Marked getters must be `public` or `protected` and take no required parameters; anything else throws a `LogicException` on first render.
+- A child controller that overrides a marked getter keeps the key without repeating the attribute.
+- Getters are applied after `get_context()` and before the `pressgang_{controller}_context` filter, so both extension points still work — most controllers don't need a `get_context()` override at all.
+
+### The `$context_getters` array
+
+The original manifest array remains fully supported and can be mixed with `#[Context]` in the same controller:
+
+```php
+protected array $context_getters = [
+    'news',                             // calls get_news()
+    'featured' => 'get_hero_featured',  // 'key' => 'method'
+];
+```
+
+Each plain entry calls `get_{key}()`; use `'key' => 'method'` to point a key at a differently-named getter. When an array entry and an attribute publish the same key, the array entry wins.
 
 {% hint style="info" %}
-This is the controller counterpart to the `HandlesDynamicGetters` trait on models: getters own the _fetching_, the manifest declares which of them form the _template contract_. Keep it a declared list — the framework deliberately never auto-publishes getters, or your internal helpers would silently become template API.
+This is the controller counterpart to the `HandlesDynamicGetters` trait on models: getters own the _fetching_, the attribute or manifest declares which of them form the _template contract_. Publication is always explicit — the framework deliberately never auto-publishes getters, or your internal helpers would silently become template API.
 {% endhint %}
 
 
