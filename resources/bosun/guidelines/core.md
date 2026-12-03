@@ -60,8 +60,12 @@ A value built from a post's own data (a person's full name, a formatted date
 range, a computed status) belongs on a Timber model in `src/Models/`, not in a
 snippet, a Twig filter or a controller getter repeated per template.
 
-- Extend `Timber\Post` (or `Timber\Term`), `use PressGang\Traits\HandlesDynamicGetters`,
-  and define `protected function get_full_name(): string`. Twig then reads it as
+- Extend `Timber\Post` (or `Timber\Term`) and mark the method `#[Property]`
+  (`PressGang\Attributes\Property`): `#[Property] protected function
+  get_full_name(): string`. No trait is needed. On a parent theme without
+  `src/Attributes/Property.php`, or in a model that already does so,
+  `use PressGang\Traits\HandlesDynamicGetters` instead; it exposes every
+  `get_{field}()` method by convention. Twig then reads it as
   a property, `{{ person.full_name|e }}`, and `person.meta('full_name')` returns
   it too. A getter shadows a meta key of the same name for every outside caller;
   inside the getter itself, `$this->meta('full_name')` returns the stored value,

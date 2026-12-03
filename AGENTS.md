@@ -63,6 +63,40 @@ Use direct WordPress calls only when:
 
 **Rule of thumb:** if data ends up in Twig, it should be a Timber object.
 
+### Model computed properties
+
+A value derived from a post's or term's own data belongs on a Timber model.
+Two supported forms; do not mix them for the same field:
+
+```php
+class Person extends \Timber\Post {
+
+    #[Property]              // PressGang\Attributes\Property → {{ post.full_name }}
+    protected function get_full_name(): string { ... }
+
+    #[Property]
+    #[Memoize]               // computed once per instance, Twig reads included
+    protected function get_related_outputs(): array { ... }
+}
+```
+
+- `#[Property]` needs no trait or base class. `PressGang\Models\PropertyBridge`
+  answers Timber's `pre_meta` filter, so `{{ post.field }}`, `$post->field` and
+  `meta( 'field' )` all reach the method. The name defaults to the method name
+  minus `get_`; `#[Property( 'name' )]` overrides it. Methods must be public or
+  protected with no required parameters.
+- `use PressGang\Traits\HandlesDynamicGetters` remains supported and exposes
+  every `get_{field}()` method by convention. Prefer `#[Property]` for new
+  models: exposure is explicit, so helpers are not published by accident.
+- Either way, a method may read the stored meta it is named after, and a
+  `null` result stays `null` instead of exposing stored meta.
+- Differences to know with `#[Property]`: in PHP, `$post->field` follows
+  Timber's own rule that an empty result reads as `false`, and Timber stores
+  the first read on the object; later `timber/{type}/meta` filters also run on
+  the result. Twig reads behave the same in both forms.
+- The PHPStan extension types trait getters only; `#[Property]` reads are not
+  yet typed.
+
 ### ACF relationship/post-object values
 
 Use Timber's existing bridge for audited presentation fields:

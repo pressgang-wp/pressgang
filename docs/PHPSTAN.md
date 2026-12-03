@@ -177,6 +177,13 @@ services:
             - phpstan.broker.dynamicMethodReturnTypeExtension
 ```
 
+## Models using `#[Property]`
+
+A model can expose a method with `#[Property]` (`PressGang\Attributes\Property`)
+and no trait. The extension does not type those reads yet: `$model->field` and
+`$model->meta( 'field' )` keep Timber's declared types. Use the trait where
+static typing of model properties matters.
+
 ## Getters that read their own field
 
 A getter may read the field it is named after:
