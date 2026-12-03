@@ -42,7 +42,7 @@ Explore more at https://github.com/pressgang-wp/pressgang.
 
 == Changelog ==
 = 2.1.0 =
-* PHP attributes: `#[Context]` and `#[ContextHelper]` on controller getters, `#[Memoize]` on model getters, `#[Action]` / `#[Filter]` hooks for snippets, and `#[VerifyNonce]` / `#[RequiresCapability]` guards on hooked actions
+* PHP attributes: `#[Context]` and `#[ContextHelper]` on controller getters, `#[Property]` and `#[Memoize]` on model methods, `#[Action]` / `#[Filter]` hooks for snippets, and `#[VerifyNonce]` / `#[RequiresCapability]` guards on hooked actions
 * Twig extension classes can use Twig's own `#[AsTwigFunction]`, `#[AsTwigFilter]` and `#[AsTwigTest]`
 * `HandlesDynamicGetters`: a getter can read the field it is named after without recursing
 * Opt-in template routing: controllers resolved from the template hierarchy without stub files, and file-less page templates
