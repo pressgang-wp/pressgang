@@ -4,7 +4,40 @@ Twig extensions let you add custom functions, filters, and globals to the Twig t
 
 ## How They Work
 
-All Twig extensions are managed through extension manager classes that implement the `TwigExtensionManagerInterface`. These managers are registered in `config/twig-extensions.php` and wired up during boot by the `TimberServiceProvider`.
+Twig extensions are classes listed in `config/twig-extensions.php` and wired up by the `TimberServiceProvider`. A class can register its functions, filters and tests in two ways, and one class may use both:
+
+* **Twig attributes** — mark a method with `#[AsTwigFunction]`, `#[AsTwigFilter]` or `#[AsTwigTest]`. Prefer this for new extensions: the class needs no interface, and it is only instantiated when a template first calls one of its methods.
+* **The manager interface** — implement `TwigExtensionManagerInterface` and register against the Twig `Environment` yourself. Use this for globals (Twig has no attribute for them) and for callables that are not methods of the class, such as plain WordPress functions.
+
+### Attributes
+
+{% code title="src/TwigExtensions/SocialExtension.php" %}
+```php
+namespace MyTheme\TwigExtensions;
+
+use Twig\Attribute\AsTwigFilter;
+use Twig\Attribute\AsTwigFunction;
+
+class SocialExtension {
+
+    #[AsTwigFunction( 'share_url' )]
+    public function share_url( string $platform, string $url ): string {
+        return match ( $platform ) {
+            'twitter'  => 'https://twitter.com/intent/tweet?url=' . urlencode( $url ),
+            'facebook' => 'https://www.facebook.com/sharer/sharer.php?u=' . urlencode( $url ),
+            default    => $url,
+        };
+    }
+
+    #[AsTwigFilter( 'handle' )]
+    public function handle( string $name ): string {
+        return '@' . ltrim( $name, '@' );
+    }
+}
+```
+{% endcode %}
+
+These are Twig's own attributes (Twig 3.21+, which PressGang requires), so every option Twig documents — `needsEnvironment`, `needsContext`, `isSafe` and the rest — is available as a named argument. The class must have a constructor that takes no arguments.
 
 ### The Interface
 
@@ -98,6 +131,8 @@ Registers a Twig function for rendering WordPress widgets in templates.
 Registers WooCommerce-specific Twig functions when WooCommerce is active.
 
 ## Creating a Custom Extension Manager
+
+For functions, filters and tests that are methods of your class, the [attribute form](#attributes) above is shorter. The steps below use the interface, which you need for globals and closures; registration in config and use in Twig are the same for both.
 
 {% stepper %}
 {% step %}

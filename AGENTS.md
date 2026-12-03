@@ -216,7 +216,14 @@ Context managers extend the global `Timber::context()`.
 
 Registered via `config/twig-extensions.php`.
 
-- All Twig functions, filters, and globals **must** be registered via extension managers.
+- All Twig functions, filters, tests and globals **must** be registered via classes listed there.
+- Prefer Twig's own attributes for new extensions: a plain class whose methods carry
+  `#[AsTwigFunction( 'name' )]`, `#[AsTwigFilter]` or `#[AsTwigTest]` (`Twig\Attribute\*`).
+  No interface needed; the class needs a no-argument constructor and is only
+  instantiated when a template first calls it.
+- Implement `TwigExtensionManagerInterface` for globals (Twig has no attribute for
+  them) and for callables that are not methods of the class. One class may do both.
+- Do not invent PressGang-specific Twig attributes; reuse Twig's.
 - Twig functions must be: pure, deterministic, side-effect free.
 
 ### Twig is presentation only
