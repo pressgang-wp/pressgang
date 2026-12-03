@@ -13,6 +13,7 @@
 	"require": {
 		"php": "^8.3",
 		"timber/timber": "^2.0",
+		"twig/twig": "^3.21",
 		"doctrine/inflector": "^2.0",
 		"symfony/string": "^7.0",
 		"upstatement/routes": "^0.9.1"

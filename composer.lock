@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6a574b09b42bf1ed6fc335aa313be595",
+    "content-hash": "98c7ab7e44cc80c495701ca1a77a40c1",
     "packages": [
         {
             "name": "altorouter/altorouter",
@@ -1847,7 +1847,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-08-22T07:38:16+00:00"
+            "time": "2026-08-22T07:38:16+00:00",
+            "published-time": "2026-08-22T07:38:30+00:00"
         },
         {
             "name": "phpstan/phpstan-phpunit",
@@ -3606,5 +3607,5 @@
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
