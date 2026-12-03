@@ -153,6 +153,11 @@ models: getters own the fetching, the attribute/manifest declares which of
 them are template API. Publication must stay explicit — never auto-publish
 all getters, or internal helpers silently become template contract.
 
+A `get_*` method that only serves other getters can carry `#[ContextHelper]`
+(`PressGang\Attributes\ContextHelper`): no runtime effect, it records that the
+method is unpublished on purpose and quiets the PHPStan orphan advice. It
+replaces the `@pressgang-context-helper` docblock tag. Never combine it with `#[Context]`.
+
 One controller per template concern. Avoid "god controllers".
 
 ---
@@ -381,6 +386,22 @@ Any state change requires:
 - Capability check (`current_user_can()`)
 - Nonce validation (`check_admin_referer()` / `wp_verify_nonce()`)
 
+For a handler hooked with `#[Action]`, declare both on the method:
+`#[VerifyNonce( 'action', field: '_wpnonce' )]` and
+`#[RequiresCapability( 'manage_options' )]` (`PressGang\Attributes\*`, the
+latter repeatable). `HookRegistrar` registers a `Hooks\GuardedCallback` that
+checks the nonce, then every capability, and ends the request with `wp_die()`
+/ 403 without calling the method on failure.
+
+- Guards run only when WordPress fires the hook. A direct method call is
+  unguarded, so never call a guarded handler from other code.
+- Guards are valid only on methods hooked with `#[Action]` alone; anywhere else
+  registration throws `LogicException`. Do not put them on `#[Filter]` methods.
+- A guarded hook cannot be removed with `remove_action( $hook, [ $obj, 'method' ] )`.
+- `GuardedCallback` reads the nonce from `$_REQUEST`; that is a documented
+  exception (see Known Exceptions), not a licence to read request globals elsewhere.
+- Mark parameters that carry a secret with PHP's `#[\SensitiveParameter]`.
+
 Never trust request input; always sanitise and validate in PHP.
 
 Use `add_action()` / `add_filter()` as the primary extension mechanism.
@@ -561,6 +582,11 @@ good reasons and should **not** be "fixed" without understanding the context.
 The general rule forbids direct `$_POST` access, but the `save_post` hook requires it for
 nonce verification and field value retrieval. The access is guarded by nonce checks and
 capability checks, which is the standard WordPress pattern.
+
+### `$_REQUEST` access in `Hooks\GuardedCallback::request_value()`
+`#[VerifyNonce]` has to read the nonce from the request to verify it. The value is
+unslashed, sanitised and passed only to `wp_verify_nonce()`; it never reaches the
+hooked method.
 
 ### Global mutation in `WooCommerceExtensionManager::timber_set_product()`
 The `timber_set_product()` Twig function sets `global $product`. This is required by

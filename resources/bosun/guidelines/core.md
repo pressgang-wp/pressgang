@@ -15,9 +15,14 @@ Timber 2 + Twig rendering, and config-driven bootstrapping.
   filename. A collection landing page uses a plural name even with PageController.
   Taxonomies use their subject; special views keep names such as SearchController.
   On renames, preserve template IDs and update explicit routing and hook consumers.
-- Declare a controller's template contract with a context manifest:
-  `protected array $context_getters = [ 'news', 'events' ];` — each key is
-  populated from its `get_{key}()` getter. Never auto-publish getters.
+- Declare a controller's template contract on the getters themselves: mark
+  `get_news()` with `#[Context]` (`PressGang\Attributes\Context`) and it is
+  published as `news`; `#[Context( 'featured' )]` sets the key. The attribute
+  goes on its own line after the doc block, on a public or protected getter
+  with no required parameters. The array manifest,
+  `protected array $context_getters = [ 'news', 'events' ];`, remains supported
+  and wins on a key clash — leave existing manifests alone. Never auto-publish
+  getters.
 - Data that reaches Twig should be Timber objects. By default, convert raw
   ACF relationship/post-object values with
   `PressGang\ACF\TimberMapper::to_timber_posts( $value )`. A theme may opt
@@ -32,8 +37,19 @@ Timber 2 + Twig rendering, and config-driven bootstrapping.
   meant to carry markup. Do not read the rule above as "Twig escapes for
   you". Turning autoescape on globally is not a drop-in fix either — the
   templates that emit markup on purpose would start escaping it.
+- Twig functions, filters and tests go in a class listed in
+  `config/twig-extensions.php`. For new ones, mark a public method with Twig's
+  own `#[AsTwigFunction( 'name' )]`, `#[AsTwigFilter]` or `#[AsTwigTest]`
+  (`Twig\Attribute\*`) on a plain class with a no-argument constructor.
+  Implement `TwigExtensionManagerInterface` only for globals and for callables
+  that are not methods of the class; one class may do both.
 - Snippets are self-contained hook-based behaviours registered in
-  `config/snippets.php`, not view partials. Library snippets carry their
+  `config/snippets.php`, not view partials. In a new snippet, declare each hook
+  on the public method it calls — `#[Action( 'init' )]`,
+  `#[Filter( 'query_vars', priority: 20 )]` (`PressGang\Attributes\*`); the
+  accepted-argument count comes from the method's parameters. Keep
+  `add_action()` / `add_filter()` in the constructor for hook names built at
+  runtime, and never register one method both ways. Library snippets carry their
   sub-namespace (`'Theme\DisableEmojis'`, not `'DisableEmojis'`), and a name
   that resolves to nothing is skipped **silently** — check `wp capstan
   snippets` / `wp capstan doctor` after editing the config.
@@ -80,10 +96,12 @@ are inspectable — prefer these over inferring from source:
 - `wp capstan resolve <url>` — which controller handles a URL, via which
   hierarchy candidate. Run it after adding a controller or changing
   routing config to confirm resolution.
-- `wp capstan context <Controller>` — a controller's manifest, its
-  getters, and which are unpublished. After writing getters, publish them
-  explicitly: `wp capstan context <Controller> --add=<keys> --force`
-  (never hand-expand a manifest you haven't read first).
+- `wp capstan context <Controller>` — every key a controller publishes,
+  whether via `#[Context]` or the manifest, and which getters are
+  unpublished. `--add=<keys> --force` appends to the array manifest (it
+  skips getters already marked `#[Context]`); for a new getter, marking it
+  `#[Context]` in source is the shorter route. Never hand-expand a manifest
+  you haven't read first.
 - `wp capstan config dump [<key>]` — the merged config the theme actually
   boots with; `wp capstan snippets` — registered snippets and their args.
 - `wp capstan doctor` — run after config or composer changes; it catches
@@ -134,8 +152,8 @@ Twig, retaining the appropriate output escaping. Local Twig variables are useful
 for repeated fields. Keep query construction, relationship normalization and
 selection/enrichment rules in PHP.
 
-A manifest invokes each entry once per application; it is not a general getter
-cache. Add a cache only when another getter or execution path needs the same
+A manifest entry or `#[Context]` getter is invoked once per application; it is
+not a general getter cache. Add a cache only when another getter or execution path needs the same
 result. Avoid one-use getter/resolver pairs. Before removing context keys, inspect
 inherited block bodies, includes, macro arguments, dynamic access and PHP hooks.
 
