@@ -167,6 +167,29 @@ public function on_save( int $post_id, \WP_Post $post ): void { /* ... */ }
 
 Any other class can opt in by calling `PressGang\Hooks\HookRegistrar::register( $this )` once, typically at the end of its constructor.
 
+## Guarding State-Changing Actions
+
+A handler that changes state needs a nonce and a capability check. Declare both on a hooked `#[Action]` method and PressGang runs them before the method on every hook call:
+
+```php
+use PressGang\Attributes\Action;
+use PressGang\Attributes\RequiresCapability;
+use PressGang\Attributes\VerifyNonce;
+
+#[Action( 'admin_post_clear_cache' )]
+#[VerifyNonce( 'clear_cache' )]
+#[RequiresCapability( 'manage_options' )]
+public function clear_cache(): void { /* ... */ }
+```
+
+* **`#[VerifyNonce( $action, $field )]`** checks `wp_verify_nonce()` against the request field, `_wpnonce` by default.
+* **`#[RequiresCapability( $capability )]`** checks `current_user_can()`. Repeat it to require several capabilities; all must pass.
+* **Order and failure:** the nonce is checked first, then capabilities. On failure the request ends with `wp_die()` and HTTP 403, and the method is not called.
+* **Guards run only through the hook.** Calling `$snippet->clear_cache()` directly skips them, so keep such methods as hook entry points and put shared logic elsewhere.
+* **Actions only.** A guard on a method that is not hooked with `#[Action]`, or that also carries `#[Filter]`, throws a `LogicException` when the snippet is built, so a guard can never be silently ignored.
+* **Removal differs.** A guarded hook is registered as a `PressGang\Hooks\GuardedCallback` object, so `remove_action( $hook, [ $snippet, 'clear_cache' ] )` does not remove it.
+* **Overrides keep their guards**, as they keep their hooks.
+
 ## Writing Your Own Snippets
 
 Child themes will often need site-specific snippets that don't belong in the shared library. This is expected and encouraged — it's far better to write a snippet class than to add code to `functions.php`.
