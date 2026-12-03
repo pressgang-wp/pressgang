@@ -4,6 +4,7 @@
 * [🚀 Boot Sequence](BOOT-SEQUENCE.md)
 * [⚙️ Config](CONFIG.md)
 * [🧭 Controllers](CONTROLLERS.md)
+* [🪪 Models](MODELS.md)
 * [🖼️ Views](VIEWS.md)
 * [🗺️ Template Routing](TEMPLATE-ROUTING.md)
 * [📦 Context Managers](CONTEXT-MANAGERS.md)

@@ -85,9 +85,11 @@ class Person extends \Timber\Post {
   `meta( 'field' )` all reach the method. The name defaults to the method name
   minus `get_`; `#[Property( 'name' )]` overrides it. Methods must be public or
   protected with no required parameters.
-- `use PressGang\Traits\HandlesDynamicGetters` remains supported and exposes
-  every `get_{field}()` method by convention. Prefer `#[Property]` for new
-  models: exposure is explicit, so helpers are not published by accident.
+- `use PressGang\Traits\HandlesDynamicGetters` is the convention-based
+  alternative: it remains supported and exposes every `get_{field}()` method.
+  Do not rename or remove it; existing themes and the PHPStan extension rely
+  on that name. Prefer `#[Property]` for new models: exposure is explicit, so
+  helpers are not published by accident. See docs/MODELS.md.
 - Either way, a method may read the stored meta it is named after, and a
   `null` result stays `null` instead of exposing stored meta.
 - Differences to know with `#[Property]`: in PHP, `$post->field` follows
@@ -182,8 +184,8 @@ protected array $context_getters = [ 'news', 'events', 'hero_featured' ];
 
 Each entry calls the matching `get_{key}()` (or `'key' => 'method'` to
 override the name). Both forms apply after `get_context()`, before the context
-filters. This is the controller counterpart to `HandlesDynamicGetters` on
-models: getters own the fetching, the attribute/manifest declares which of
+filters. This is the controller counterpart to `#[Property]` (or the
+`HandlesDynamicGetters` trait) on models: getters own the fetching, the attribute/manifest declares which of
 them are template API. Publication must stay explicit — never auto-publish
 all getters, or internal helpers silently become template contract.
 

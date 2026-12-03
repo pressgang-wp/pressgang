@@ -204,7 +204,7 @@ protected array $context_getters = [
 Each plain entry calls `get_{key}()`; use `'key' => 'method'` to point a key at a differently-named getter. When an array entry and an attribute publish the same key, the array entry wins.
 
 {% hint style="info" %}
-This is the controller counterpart to the `HandlesDynamicGetters` trait on models: getters own the _fetching_, the attribute or manifest declares which of them form the _template contract_. Publication is always explicit — the framework deliberately never auto-publishes getters, or your internal helpers would silently become template API.
+This is the controller counterpart to [`#[Property]`](MODELS.md) on models (and its convention-based alternative, the `HandlesDynamicGetters` trait): getters own the _fetching_, the attribute or manifest declares which of them form the _template contract_. Publication is always explicit — the framework deliberately never auto-publishes getters, or your internal helpers would silently become template API.
 {% endhint %}
 
 

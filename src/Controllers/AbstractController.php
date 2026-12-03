@@ -33,7 +33,7 @@ abstract class AbstractController implements ControllerInterface {
 	 * overrides the method name. Applied after get_context(), before the
 	 * pressgang context filters.
 	 *
-	 * The counterpart to Traits\HandlesDynamicGetters on models: getters
+	 * The counterpart to #[Property] / Traits\HandlesDynamicGetters on models: getters
 	 * remain the single place data is fetched, the manifest declares which of
 	 * them form the template contract.
 	 *

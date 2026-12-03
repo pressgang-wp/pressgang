@@ -11,6 +11,11 @@ namespace PressGang\Traits;
  * `$this->meta( 'foo' )` and `$this->foo` reach Timber's own value instead of
  * calling the getter again. Mark a getter #[Memoize] to compute it once per instance.
  *
+ * This is the convention-based alternative to #[Property], which exposes only
+ * the methods it marks and needs no trait. Both are supported; prefer
+ * #[Property] for new models.
+ *
+ * @see \PressGang\Attributes\Property
  * @see \PressGang\Attributes\Memoize
  */
 trait HandlesDynamicGetters {
