@@ -2,6 +2,7 @@
 
 namespace PressGang\Configuration;
 
+use PressGang\Hooks\HookRegistrar;
 use PressGang\Snippets\SnippetInterface;
 use PressGang\Util\ClassResolver;
 
@@ -48,6 +49,9 @@ class Snippets extends ConfigurationSingleton {
 	 *     'Fully\\Qualified\\Namespace\\SnippetClassName' => ['arg2' => 'value2']
 	 * ]
 	 *
+	 * Each snippet's #[Action] and #[Filter] methods are hooked once it is built,
+	 * alongside any hooks its constructor adds itself.
+	 *
 	 * @return void
 	 */
 	protected function include_snippets(): void {
@@ -57,7 +61,7 @@ class Snippets extends ConfigurationSingleton {
 			$class = ClassResolver::resolve( $snippet, 'Snippets', $child_theme_namespace );
 
 			if ( $class && in_array( SnippetInterface::class, class_implements( $class ) ) ) {
-				new $class( $args );
+				HookRegistrar::register( new $class( $args ) );
 			}
 		}
 	}
